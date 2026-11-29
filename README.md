@@ -17,10 +17,15 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   **métalliques** (alliages type NaK), transfert d'électrons, électrons libres,
   valences non saturées (⚠)
 - **Géométrie VSEPR** des molécules assemblées
-- **Gabarits de molécules réelles** : quand la chambre contient exactement
-  C₈N₈O₁₆ (octanitrocubane), C₈H₈ (cubane) ou C₆H₆ (benzène), la connectivité
-  et la géométrie vraies sont utilisées — cube rigide à angles C–C–C de 90°
-  pour les cubanes, cycle hexagonal plan à 120° pour le benzène
+- **Gabarits de molécules réelles** : quand la chambre contient C₈N₈O₁₆
+  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène) ou S₈ (octasoufre),
+  la connectivité et la géométrie vraies sont utilisées — cube rigide à angles
+  C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120° pour le benzène,
+  couronne plissée pour le S₈. Le gabarit s'applique même si des atomes
+  supplémentaires (inertes) sont présents dans la chambre
+- **Éjection au lieu de suppression** : un composé homoatomique impossible
+  (au-delà de HOMO_MAX) éjecte l'atome excédentaire hors de la molécule
+  au lieu de le supprimer
 - **Fiche élément** : Z, masse, protons/neutrons/électrons, charge, valence,
   électronégativité (Pauling), énergie de liaison par nucléon (formule semi-empirique
   de Bethe-Weizsäcker), configuration électronique

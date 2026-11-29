@@ -293,23 +293,28 @@ if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,
 const MOL_TPL=[
 {name:'Octanitrocubane',f:{6:8,7:8,8:16},geo:'cube',desc:'Explosif le plus puissant théorique : cube C₈ contraint (angles C–C–C de 90°) portant 8 groupes nitro.'},
 {name:'Cubane',f:{6:8,1:8},geo:'cube',desc:'Hydrocarbure en cube rigide, très tendu : chaque carbone angle à 90° au lieu de 109,5°.'},
-{name:'Benzène',f:{6:6,1:6},geo:'ring6',desc:'Cycle hexagonal aromatique, base de la chimie organique.'}];
-function tplMatch(at){const c={};at.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const ks=Object.keys(c);outer:for(const t of MOL_TPL){const tk=Object.keys(t.f);if(tk.length!==ks.length)continue;for(const z of tk)if(c[z]!==t.f[z])continue outer;return t}return null}
+{name:'Benzène',f:{6:6,1:6},geo:'ring6',desc:'Cycle hexagonal aromatique, base de la chimie organique.'},
+{name:'Octasoufre',f:{16:8},geo:'crown',desc:'Soufre élémentaire : couronne S₈ plissée, la forme stable du soufre à température ambiante.'}];
+function tplMatch(at){const c={};at.forEach(a=>{if(a.q===0)c[a.Z]=(c[a.Z]||0)+1});let best=null,bn=0;for(const t of MOL_TPL){const n=Object.values(t.f).reduce((s,v)=>s+v,0);if(n<=bn)continue;let ok=true;for(const z in t.f)if((c[z]||0)<t.f[z]){ok=false;break}if(ok){best=t;bn=n}}return best}
 function tplEdges(at,t,mg){const fl=(x,y)=>{const d=Math.abs(ENS[x]-ENS[y]);return d>=1.7?'ionic':d>.4?'polar':'covalent'};const link=(a,b,o)=>{const e={a,b,order:o,fl:fl(a.Z,b.Z)};a.bonds.push(e);b.bonds.push(e);mg.push(e)};
 const by={};at.forEach(a=>(by[a.Z]=by[a.Z]||[]).push(a));const C=by[6],H=by[1]||[],N=by[7]||[],O=by[8]||[];
-if(t.geo==='cube'){for(let i=0;i<8;i++)for(let k=0;k<3;k++){const j=i^(1<<k);if(j>i)link(C[i],C[j],1)}
+if(t.geo==='crown'){const S8=by[16];for(let i=0;i<8;i++)link(S8[i],S8[(i+1)%8],1)}
+else if(t.geo==='cube'){for(let i=0;i<8;i++)for(let k=0;k<3;k++){const j=i^(1<<k);if(j>i)link(C[i],C[j],1)}
 if(N.length){C.forEach((c,i)=>{link(c,N[i],1);link(N[i],O[2*i],2);link(N[i],O[2*i+1],1)})}
 else C.forEach((c,i)=>link(c,H[i],1))}
 else if(t.geo==='ring6'){C.forEach((c,i)=>{link(c,C[(i+1)%6],i%2===0?2:1);if(H[i])link(c,H[i],1)})}}
 function solve(at){
     at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
     const tr=autoIon(at),mg=[],tp=tplMatch(at);
-    if(tp){tplEdges(at,tp,mg);const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
-    const mols=[{members:at,formula:'',types:[...new Set(mg.map(b=>b.fl))],unstable:false,tplName:tp.name,tplGeo:tp.geo,tplDesc:tp.desc}];
-    const c={};at.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const hc=c[6]!==undefined;
+    let mols=null;
+    if(tp){const need={...tp.f},sel=[],rest=[];
+    at.forEach(a=>{if(a.q===0&&(need[a.Z]||0)>0){need[a.Z]--;sel.push(a)}else rest.push(a)});
+    at.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>!sel.includes(y))});
+    tplEdges(sel,tp,mg);
+    const c={};sel.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const hc=c[6]!==undefined;
     const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):a-b);
-    mols[0].formula=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');
-    return{bonds:mg,mols,tr}}
+    mols=[{members:sel,formula:zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join(''),types:[...new Set(mg.map(b=>b.fl))],unstable:false,tplName:tp.name,tplGeo:tp.geo,tplDesc:tp.desc}];
+    at=rest}
     const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
     ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
@@ -329,13 +334,13 @@ function solve(at){
     const ca=at.filter(a=>a.q>0),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
     ig.o.forEach(([i,j])=>{const b={a:ca[i],b:an[j],order:1,fl:'lattice'};b.a.bonds.push(b);b.b.bonds.push(b);mg.push(b)});
     ca.forEach((a,i)=>{if(ig.a[i]>0)a.free=true});an.forEach((a,i)=>{if(ig.b[i]>0)a.free=true});
-    const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
+    const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{const ia=at.indexOf(b.a),ib=at.indexOf(b.b);if(ia>=0&&ib>=0)par[f(ia)]=f(ib)});
     const cp={};at.forEach((a,i)=>(cp[f(i)]=cp[f(i)]||[]).push(a));
-    const mols=Object.values(cp).map(m=>{const c={};m.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const net=m.reduce((s,a)=>s+a.q,0),hc=c[6]!==undefined;
+    const mols2=Object.values(cp).map(m=>{const c={};m.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const net=m.reduce((s,a)=>s+a.q,0),hc=c[6]!==undefined;
     const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):a-b);
     let fm=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');if(net)fm+=(net>0?'⁺':'⁻').repeat(Math.abs(net));
     return{members:m,formula:fm,types:[...new Set(m.flatMap(a=>a.bonds.map(b=>b.fl)))],unstable:m.some(a=>a.radical>0||a.free)}});
-    return{bonds:mg,mols,tr}
+    return{bonds:mg,mols:mols?mols.concat(mols2):mols2,tr}
 }
 
 /* ============================================================
@@ -666,9 +671,12 @@ os.forEach((b,j)=>{const o=b.a===n?b.b:b.a;o.local=n.local.clone().addScaledVect
 function layoutRing6(m){const C=m.members.filter(a=>a.Z===6),H=m.members.filter(a=>a.Z===1);
 const s=blen(C[0],C[1],'covalent',1);C.forEach((c,i)=>{const th=i*TAU/6;c.local=new V3(Math.cos(th)*s,Math.sin(th)*s,0);c.lpDirs=[]});
 H.forEach((h2,i)=>{if(!C[i])return;const th=i*TAU/6;h2.local=new V3(Math.cos(th)*(s+blen(C[i],h2,'covalent',1)),Math.sin(th)*(s+blen(C[i],h2,'covalent',1)),0);h2.lpDirs=[]})}
+function layoutCrown(m){const S=m.members.filter(a=>a.Z===16);const s=blen(S[0],S[1],'covalent',1),h=s*.35,cord=Math.sqrt(s*s-4*h*h),r=cord/(2*Math.sin(Math.PI/8));
+S.forEach((a,i)=>{const th=i*TAU/8;a.local=new V3(Math.cos(th)*r,Math.sin(th)*r,i%2?h:-h);a.lpDirs=[]})}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
 if(m.tplGeo==='cube')return layoutCube(m);
 if(m.tplGeo==='ring6')return layoutRing6(m);
+if(m.tplGeo==='crown')return layoutCrown(m);
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
 while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
 let lp=a.q>0?0:Math.max(0,Math.floor((a.ve-cov)/2));lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):6-a.bonds.length);
@@ -807,8 +815,13 @@ addFn=z=>{
   const uniq=m?[...new Set(m.members.map(a=>a.Z))]:[z];
   const n=m?m.members.length:1;
   if(m&&!isM(z)&&uniq.length===1&&n>(HOMO_MAX[z]||2)){
-    remove(A);
-    toast('⚠ '+SYM[z]+sub(n)+' impossible : '+SYM[z]+' ne forme pas de molécule au-delà de '+SYM[z]+sub(HOMO_MAX[z]||2),'err');
+    A.mb=[];atoms.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>y!==A)});
+    resolve();
+    const c=new V3();m.members.forEach(x=>c.add(x.home));c.divideScalar(m.members.length);
+    const dir=A.home.clone().sub(c);if(dir.lengthSq()<1e-6)dir.set(1,.4,0);
+    A.home.copy(c).addScaledVector(dir.normalize(),m.R+2.5);
+    toast('⚠ '+SYM[z]+sub(n)+' impossible : atome éjecté ('+SYM[z]+sub(HOMO_MAX[z]||2)+' max)','warn');
+    select(A);
     return;
   }
   select(A);
