@@ -250,6 +250,8 @@ const CATS={alkali:['MÉTAL ALCALIN','#ff6b6b'],'alk-earth':['ALCALINO-TERREUX',
 const P=[],K=[];for(let z=1;z<=118;z++){P[z]=pos(z);const[r,c]=P[z];K[z]=z===1?'nonmetal':r>=9?(z<72?'lanth':'act'):c===1?'alkali':c===2?'alk-earth':c===18?'noble':c===17?'halogen':c<=12?'trans':NM.has(z)?'nonmetal':MD.has(z)?'metalloid':'post';}
 const METAL=new Set(['alkali','alk-earth','trans','post','lanth','act']),isM=z=>METAL.has(K[z]);
 const TR={3:[3],4:[4],5:[3],6:[3],7:[2],8:[2,3],9:[2],10:[2],11:[1,2],12:[2]};
+/* Taille maximale réelle des molécules homoatomiques — au-delà, le composé est impossible */
+const HOMO_MAX={1:2,5:12,6:60,7:2,8:3,9:2,15:4,16:8,17:2,33:2,34:8,35:2,51:2,52:2,53:2,85:2};
 function ions(z){const c=P[z][1],k=K[z];if(z===1)return[1,-1];if(k==='alkali')return[1];if(k==='alk-earth')return[2];if(k==='lanth')return[3];if(k==='act')return z===92?[4,6]:z===90?[4]:[3];if(k==='trans')return TR[c];if(k==='halogen')return[-1];if(k==='noble')return[];
 if(k==='post')return c===13?(z===81?[1,3]:[3]):c===14?[2,4]:c===15?[3]:z===84?[-2]:[2];return c===15?[-3]:c===16?[-2]:[];}
 function cap(z){if(z===1)return 1;if(K[z]==='noble'||isM(z))return 0;const c=P[z][1];return c===13?3:c===14?4:c===15?3:c===16?2:c===17?1:0;}
@@ -277,7 +279,7 @@ const REAL = {
 /* ============================================================
    CHIMIE
    ============================================================ */
-function multi(caps){const r=caps.slice(),b=[];for(let g=0;g<600;g++){const i=r.map((v,k)=>[v,k]).filter(p=>p[0]>0).sort((x,y)=>y[0]-x[0]);if(i.length<2)break;r[i[0][1]]--;r[i[1][1]]--;b.push([i[0][1],i[1][1]])}return{b,r}}
+function multi(caps){const r=caps.slice(),b=[];let pa=-1,pb=-1;for(let g=0;g<600;g++){if(pa>=0&&r[pa]>0&&r[pb]>0&&r.reduce((s,v,k)=>s+(v>0&&k!==pa&&k!==pb?1:0),0)!==1){r[pa]--;r[pb]--;b.push([pa,pb]);continue}const i=r.map((v,k)=>[v,k]).filter(p=>p[0]>0).sort((x,y)=>y[0]-x[0]);if(i.length<2)break;pa=i[0][1];pb=i[1][1];r[pa]--;r[pb]--;b.push([pa,pb])}return{b,r}}
 function bip(A,B){const a=A.slice(),b=B.slice(),o=[];for(let g=0;g<600;g++){const i=a.indexOf(Math.max(...a,0)),j=b.indexOf(Math.max(...b,0));if(i<0||j<0||a[i]<=0||b[j]<=0)break;a[i]--;b[j]--;o.push([i,j])}return{o,a,b}}
 function autoIon(at){const ne=at.filter(a=>a.q===0&&!a.userQ),ms=ne.filter(a=>isM(a.Z)&&ions(a.Z).some(q=>q>0)),ns=ne.filter(a=>!isM(a.Z)&&ions(a.Z).some(q=>q<0));if(!ms.length||!ns.length)return false;
 const po=z=>ions(z).filter(q=>q>0).sort((x,y)=>x-y),mq=ms.map(a=>po(a.Z)[0]),nq=ns.map(a=>Math.abs(ions(a.Z).filter(q=>q<0).sort((x,y)=>y-x)[0]));let S=mq.reduce((a,b)=>a+b,0);const T=nq.reduce((a,b)=>a+b,0);
@@ -286,7 +288,9 @@ if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,
 
 function solve(at){
     at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
-    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),g=multi(ne.map(a=>cap(a.Z)));
+    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),caps=ne.map(a=>cap(a.Z));
+    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&caps[i]>0&&caps[j]>0){caps[i]--;caps[j]--;const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
+    const g=multi(caps);
     g.b.forEach(([i,j])=>{const A=ne[i],B=ne[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     ne.forEach((a,i)=>a.radical=g.r[i]);
     const ca=at.filter(a=>a.q>0),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
@@ -609,7 +613,7 @@ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32Bu
 A.cloud=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{uT:U.uT,uPS:U.uPS,uA:U.uA,uB:U.uB},vertexShader:AT_V,fragmentShader:PT_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));A.cloud.frustumCulled=false;A.group.add(A.cloud);
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)*3),3));sg.setAttribute('aW',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)),1));
 A.sp=new THREE.Points(sg,spM);A.sp.frustumCulled=false;A.group.add(A.sp);A.sp.geometry.setDrawRange(0,A.spk.length)}
-function createAtom(Z){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],radical:0,free:false,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
+function createAtom(Z){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],mb:[],radical:0,free:false,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
 /* VSEPR */
 const nz=a=>new V3(...a).normalize();
 const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]};
@@ -681,7 +685,7 @@ if(atoms.filter(a=>isM(a.Z)&&!a.q).length>1)toast('· Liaison métallique non mo
 function ui(){const L=$('chL');L.innerHTML='';if(!atoms.length){L.innerHTML='<div id="empty">Chambre vide.<br>Cliquez un élément du tableau<br>pour injecter un atome.</div>';return}
 atoms.forEach(A=>{const al=ions(A.Z),r=document.createElement('div');r.className='row'+(sel===A?' sel':'');const ok=t=>t===0||al.includes(t);
 r.innerHTML='<div class="cs" style="color:'+CATS[K[A.Z]][1]+'">'+SYM[A.Z]+'</div><div class="cm"><b>'+NAM[A.Z]+'</b><br>e⁻ '+(A.Z-A.q)+' · val '+A.ve+' · q '+qs(A.q)+'</div><div><button class="qb" data-a="m" '+(ok(A.q-1)?'':'disabled')+'>−</button><button class="qb" data-a="p" '+(ok(A.q+1)?'':'disabled')+'>+</button><button class="qb" data-a="x">×</button></div>';
-r.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a){select(A);return}if(a==='x'){remove(A);return}const t=A.q+(a==='p'?1:-1);if(!ok(t))return;A.q=t;A.userQ=true;A.autoQ=false;resolve();select(A)};r.ondblclick=()=>focusOn(A);L.appendChild(r)})}
+r.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a){select(A);return}if(a==='x'){remove(A);return}const t=A.q+(a==='p'?1:-1);if(!ok(t))return;A.q=t;A.userQ=true;A.autoQ=false;A.mb.forEach(B=>B.mb=B.mb.filter(x=>x!==A));A.mb=[];resolve();select(A)};r.ondblclick=()=>focusOn(A);L.appendChild(r)})}
 
 function deselect(){
   sel=null;follow=null;$('bLock').classList.remove('on');
@@ -724,15 +728,89 @@ function select(A){sel=A;
   $('iDesc').textContent=DESC[A.Z]||'—';
   ui()}
 
-function remove(A){dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMolecules();}
-addFn=z=>{if(atoms.length>=100){toast('⚠ Chambre pleine (100 max)','err');return}const A=createAtom(z);resolve();select(A)};
+function remove(A){atoms.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>y!==A)});dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMolecules();}
+const freeVal=a=>a.q===0?Math.max(0,cap(a.Z)-a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0)):0;
+function bondManual(A,B){
+  if(A.q||B.q)return'ion';
+  if(A.bonds.some(b=>(b.a===A&&b.b===B)||(b.a===B&&b.b===A)))return'dup';
+  if(cap(A.Z)<=0||cap(B.Z)<=0||A.mb.length>=cap(A.Z)||B.mb.length>=cap(B.Z))return'sat';
+  A.mb.push(B);B.mb.push(A);
+  const res=solve(atoms);
+  const m=res.mols.find(m=>m.members.includes(A));
+  const uniq=[...new Set(m.members.map(a=>a.Z))];
+  if(uniq.length===1&&m.members.length>(HOMO_MAX[A.Z]||2)){
+    A.mb=A.mb.filter(x=>x!==B);B.mb=B.mb.filter(x=>x!==A);
+    return'impossible';
+  }
+  resolve();
+  return'ok';
+}
+addFn=z=>{
+  if(atoms.length>=100){toast('⚠ Chambre pleine (100 max)','err');return}
+  const A=createAtom(z);
+  resolve();
+  const m=mols.find(m=>m.members.includes(A));
+  const uniq=m?[...new Set(m.members.map(a=>a.Z))]:[z];
+  const others=atoms.filter(x=>x!==A);
+  const canBond=others.some(x=>x.q===0&&freeVal(x)>0);
+  const n=m?m.members.length:1;
+  if(m&&uniq.length===1&&n>(HOMO_MAX[z]||2)){
+    remove(A);
+    toast('⚠ '+SYM[z]+sub(n)+' impossible : '+SYM[z]+' ne forme pas de molécule au-delà de '+SYM[z]+sub(HOMO_MAX[z]||2),'err');
+    return;
+  }
+  if(A.radical>0&&others.length&&!canBond){
+    remove(A);
+    toast('⚠ '+SYM[z]+' impossible ici : aucune valence libre disponible dans la chambre','err');
+    return;
+  }
+  select(A);
+};
 $('bClear').onclick=()=>{while(atoms.length)remove(atoms[0]);follow=null;$('bLock').classList.remove('on');localStorage.removeItem('atomos_molecules');toast('Chambre vidée')};
 
 /* ===== sélection 3D ===== */
 const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
 let downPos=null,downBtn=0,downT=0;
-canvas.addEventListener('pointerdown',e=>{downPos={x:e.clientX,y:e.clientY};downBtn=e.button;downT=performance.now()});
+/* glisser-déposer : saisir un atome, le lâcher près d'un autre pour forcer une liaison */
+let drag=null;const dragPlane=new THREE.Plane(),dragPt=new V3(),dragDir=new V3();
+function dropAtom(A){
+  let best=null,bd=1e9;
+  atoms.forEach(B=>{if(B===A)return;const d=A.pos.distanceTo(B.pos);if(d<bd){bd=d;best=B}});
+  if(!best||bd>=(A.Rv+best.Rv)*.95)return;
+  const r=bondManual(A,best);
+  if(r==='ok')toast('✓ Liaison forcée '+SYM[A.Z]+'–'+SYM[best.Z],'ok');
+  else if(r==='sat')toast('⚠ '+SYM[best.Z]+' ne peut pas former de liaison (valence nulle ou saturée)','warn');
+  else if(r==='dup')toast('⚠ '+SYM[A.Z]+' et '+SYM[best.Z]+' sont déjà liés','warn');
+  else if(r==='ion')toast('⚠ Ions : les transferts d\'électrons sont gérés automatiquement','warn');
+  else toast('⚠ Molécule impossible : au-delà de '+SYM[A.Z]+sub(HOMO_MAX[A.Z]||2),'err');
+}
+canvas.addEventListener('pointerdown',e=>{
+  downPos={x:e.clientX,y:e.clientY};downBtn=e.button;downT=performance.now();
+  if(e.button!==0||drag)return;
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));
+  ray.setFromCamera(nd,camera);
+  const h=ray.intersectObjects(atoms.map(a=>a.pick),false);
+  if(h.length){
+    const A=h[0].object.userData.atom;
+    drag={A,moved:false,x:e.clientX,y:e.clientY};
+    A.dragged=true;
+    camera.getWorldDirection(dragDir);
+    dragPlane.setFromNormalAndCoplanarPoint(dragDir.negate(),A.pos);
+    ctl.enabled=false;
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag){nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));ray.setFromCamera(nd,camera);canvas.style.cursor=ray.intersectObjects(atoms.map(a=>a.pick),false).length?'grab':'';return}
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(dx*dx+dy*dy>9)drag.moved=true;
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));
+  ray.setFromCamera(nd,camera);
+  if(ray.ray.intersectPlane(dragPlane,dragPt))drag.A.pos.copy(dragPt);
+});
+canvas.addEventListener('pointercancel',()=>{if(drag){drag.A.dragged=false;drag=null;ctl.enabled=true}});
 canvas.addEventListener('pointerup',e=>{
+  if(drag){const d=drag;drag.A.dragged=false;drag=null;ctl.enabled=true;if(d.moved){downPos=null;dropAtom(d.A);return}}
   if(!downPos||downBtn!==0){downPos=null;return}
   const dx=e.clientX-downPos.x,dy=e.clientY-downPos.y,dt=performance.now()-downT;
   downPos=null;
@@ -841,7 +919,7 @@ function applyKeyPan(cd,dt){
 
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;if(st.play)simT+=dt;U.uT.value=simT;grade.uniforms.uT.value=simT;
 const ck=1-Math.exp(-dt*3);for(const x in tg)U['u'+x.toUpperCase()].value.lerp(tg[x],ck);
-atoms.forEach(A=>{A.pos.lerp(A.home,1-Math.exp(-3*dt));A.group.position.copy(A.pos);
+atoms.forEach(A=>{if(!A.dragged)A.pos.lerp(A.home,1-Math.exp(-3*dt));A.group.position.copy(A.pos);
 if(A.sp){const a=A.sp.geometry.attributes.position;A.spk.forEach((s,i)=>{
     const speed = st.realScale ? REAL.electronOrbitSpeed : s.w;
     const t=simT*speed+s.ph;
@@ -888,6 +966,6 @@ resolve();
 loadMolecules(); 
 requestAnimationFrame(frame);
 toast("Navigation libre · glisser = tourner · clic droit = déplacer · molette = zoomer vers le curseur",'ok');
-setTimeout(()=>toast("Double-clic atome = centrer · double-clic noyau = zoom quarks · R = échelle réelle",'ok'),4200);
+setTimeout(()=>toast("Double-clic atome = centrer · double-clic noyau = zoom quarks · R = échelle réelle · glisser un atome = le déplacer (lâcher près d'un autre = liaison forcée)",'ok'),4200);
 }catch(err){console.error(err);$('vs').textContent='Échec : '+(err&&err.message||'ressources')+' — WebGL2 et réseau requis.'}})();
 </script></body></html>

@@ -21,6 +21,12 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   de Bethe-Weizsäcker), configuration électronique
 - **Recherche en ligne** de la molécule détectée (Wikipédia FR, repli PubChem)
 - **Zoom multi-échelle** : de l'atome aux quarks, avec étiquette d'échelle dynamique
+- **Composés impossibles refusés** : un atome qui ne peut trouver aucun partenaire
+  (valence libre nulle part dans la chambre) n'est pas créé, et aucune molécule
+  homoatomique ne dépasse sa taille réelle maximale (O₃, N₂, C₆₀, S₈…) — un composé
+  du type O₉₉ ne peut donc jamais se former
+- **Glisser-déposer** : attrapez un atome pour le déplacer ; lâchez-le près d'un autre
+  pour tenter de forcer une liaison (la valence des autres liaisons se redistribue)
 - **Persistance** : la chambre est restaurée au rechargement (localStorage)
 - **Capture d'écran**, 3 spectres de couleurs, rotation automatique
 
@@ -31,6 +37,8 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
 | Tourner / déplacer / zoomer | Glisser · clic droit · molette (vers le curseur) |
 | Déplacement clavier | ZQSD·WASD ou flèches |
 | Sélectionner un atome | Clic (simple) |
+| Déplacer un atome | Glisser (clic maintenu sur l'atome) |
+| Forcer une liaison | Lâcher l'atome déplacé près d'un autre |
 | Centrer un atome | Double-clic · ou `F` |
 | Zoom quarks (suivi d'un nucléon) | Double-clic sur le noyau |
 | Suivre la sélection | `L` |
