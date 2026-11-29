@@ -307,7 +307,7 @@ function solve(at){
     if(tp){tplEdges(at,tp,mg);const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
     const mols=[{members:at,formula:'',types:[...new Set(mg.map(b=>b.fl))],unstable:false,tplName:tp.name,tplGeo:tp.geo,tplDesc:tp.desc}];
     const c={};at.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const hc=c[6]!==undefined;
-    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):SYM[a].localeCompare(SYM[b]));
+    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):a-b);
     mols[0].formula=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');
     return{bonds:mg,mols,tr}}
     const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
@@ -325,7 +325,7 @@ function solve(at){
     const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
     const cp={};at.forEach((a,i)=>(cp[f(i)]=cp[f(i)]||[]).push(a));
     const mols=Object.values(cp).map(m=>{const c={};m.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const net=m.reduce((s,a)=>s+a.q,0),hc=c[6]!==undefined;
-    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):SYM[a].localeCompare(SYM[b]));
+    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):a-b);
     let fm=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');if(net)fm+=(net>0?'⁺':'⁻').repeat(Math.abs(net));
     return{members:m,formula:fm,types:[...new Set(m.flatMap(a=>a.bonds.map(b=>b.fl)))],unstable:m.some(a=>a.radical>0||a.free)}});
     return{bonds:mg,mols,tr}
