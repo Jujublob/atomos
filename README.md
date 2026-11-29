@@ -13,18 +13,18 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
 ## Fonctionnalités
 
 - **Table périodique complète** (118 éléments) : injection d'atomes dans la chambre de réaction
-- **Chimie en direct** : détection des liaisons covalentes / polaires / ioniques, transfert
-  d'électrons, électrons libres, valences non saturées (⚠)
+- **Chimie en direct** : détection des liaisons covalentes / polaires / ioniques /
+  **métalliques** (alliages type NaK), transfert d'électrons, électrons libres,
+  valences non saturées (⚠)
 - **Géométrie VSEPR** des molécules assemblées
 - **Fiche élément** : Z, masse, protons/neutrons/électrons, charge, valence,
   électronégativité (Pauling), énergie de liaison par nucléon (formule semi-empirique
   de Bethe-Weizsäcker), configuration électronique
 - **Recherche en ligne** de la molécule détectée (Wikipédia FR, repli PubChem)
 - **Zoom multi-échelle** : de l'atome aux quarks, avec étiquette d'échelle dynamique
-- **Composés impossibles refusés** : un atome qui ne peut trouver aucun partenaire
-  (valence libre nulle part dans la chambre) n'est pas créé, et aucune molécule
-  homoatomique ne dépasse sa taille réelle maximale (O₃, N₂, C₆₀, S₈…) — un composé
-  du type O₉₉ ne peut donc jamais se former
+- **Composés impossibles refusés** : aucune molécule homoatomique ne dépasse sa
+  taille réelle maximale (H₂, N₂, O₃, C₆₀, S₈…) — un composé du type O₉₉ ne peut
+  jamais se former ; les atomes qui restent seuls sont autorisés et marqués ⚠
 - **Glisser-déposer** : attrapez un atome pour le déplacer ; lâchez-le près d'un autre
   pour tenter de forcer une liaison (la valence des autres liaisons se redistribue)
 - **Persistance** : la chambre est restaurée au rechargement (localStorage)

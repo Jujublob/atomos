@@ -255,6 +255,7 @@ const HOMO_MAX={1:2,5:12,6:60,7:2,8:3,9:2,15:4,16:8,17:2,33:2,34:8,35:2,51:2,52:
 function ions(z){const c=P[z][1],k=K[z];if(z===1)return[1,-1];if(k==='alkali')return[1];if(k==='alk-earth')return[2];if(k==='lanth')return[3];if(k==='act')return z===92?[4,6]:z===90?[4]:[3];if(k==='trans')return TR[c];if(k==='halogen')return[-1];if(k==='noble')return[];
 if(k==='post')return c===13?(z===81?[1,3]:[3]):c===14?[2,4]:c===15?[3]:z===84?[-2]:[2];return c===15?[-3]:c===16?[-2]:[];}
 function cap(z){if(z===1)return 1;if(K[z]==='noble'||isM(z))return 0;const c=P[z][1];return c===13?3:c===14?4:c===15?3:c===16?2:c===17?1:0;}
+function mcap(z){const q=ions(z).filter(x=>x>0);return q.length?Math.max(...q):1}
 const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6],['5s',2],['4d',10],['5p',6],['6s',2],['4f',14],['5d',10],['6p',6],['7s',2],['5f',14],['6d',10],['7p',6]];
 const sup=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]),sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
 const shells=e=>{const s={};let l=e;for(const[n,c]of SUBS){if(l<=0)break;const a=Math.min(c,l);s[+n[0]]=(s[+n[0]]||0)+a;l-=a}return s};
@@ -288,11 +289,15 @@ if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,
 
 function solve(at){
     at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
-    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),caps=ne.map(a=>cap(a.Z));
-    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&caps[i]>0&&caps[j]>0){caps[i]--;caps[j]--;const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
-    const g=multi(caps);
-    g.b.forEach(([i,j])=>{const A=ne[i],B=ne[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
-    ne.forEach((a,i)=>a.radical=g.r[i]);
+    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
+    const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
+    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
+    const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
+    const g=multi(cov.map(a=>rem.get(a)));
+    g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
+    cov.forEach((a,i)=>a.radical=g.r[i]);
+    const g2=multi(met.map(a=>rem.get(a)));
+    g2.b.forEach(([i,j])=>{const A=met[i],B=met[j],b={a:A,b:B,order:1,fl:'metallic'};A.bonds.push(b);B.bonds.push(b);mg.push(b)});
     const ca=at.filter(a=>a.q>0),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
     ig.o.forEach(([i,j])=>{const b={a:ca[i],b:an[j],order:1,fl:'lattice'};b.a.bonds.push(b);b.b.bonds.push(b);mg.push(b)});
     ca.forEach((a,i)=>{if(ig.a[i]>0)a.free=true});an.forEach((a,i)=>{if(ig.b[i]>0)a.free=true});
@@ -516,6 +521,7 @@ const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;c
 const sphG=new THREE.SphereGeometry(1,48,32),cylG=new THREE.CylinderGeometry(.03,.03,1,8,1,true),lensG=new THREE.SphereGeometry(.5,16,12);
 const lensM=new THREE.ShaderMaterial({uniforms:{uK:U.uK},vertexShader:LN_V,fragmentShader:LN_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const bondM=['#7cd6ff','k','a'].map(()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+bondM.push(new THREE.MeshBasicMaterial({color:'#b9c6d4',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 const spM=new THREE.ShaderMaterial({uniforms:{uPS:U.uPS},vertexShader:SP_V,fragmentShader:SP_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const ringM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
 const atoms=[];let bonds=[],mols=[],sel=null,simT=0;
@@ -659,7 +665,7 @@ function resolve(quiet){
     if(l<mn){d.normalize().multiplyScalar((mn-l)/2);a.home.sub(d);b.home.add(d)}}
     atoms.forEach(A=>{if(!A.placed){A.pos.copy(A.home).add(new V3(gs(),gs(),gs()).multiplyScalar(6));A.placed=true}cloud(A)});
     bonds.forEach(B=>{scene.remove(B.g);scene.remove(B.lens);scene.remove(B.pts);B.pts.geometry.dispose()});
-    bonds=res.bonds.map(b=>{const g=new THREE.Group(),mt=b.fl==='lattice'||b.fl==='ionic'?bondM[0]:b.fl==='polar'?bondM[1]:bondM[2],cy=[];
+    bonds=res.bonds.map(b=>{const g=new THREE.Group(),mt=b.fl==='lattice'||b.fl==='ionic'?bondM[0]:b.fl==='metallic'?bondM[3]:b.fl==='polar'?bondM[1]:bondM[2],cy=[];
     for(let i=0;i<b.order;i++){const c=new THREE.Mesh(cylG,mt);c.position.x=(i-(b.order-1)/2)*.13;g.add(c);cy.push(c)}scene.add(g);
     const lens=new THREE.Mesh(lensG,lensM);lens.frustumCulled=false;lens.scale.setScalar(.9+.2*b.order);scene.add(lens);
     const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6*b.order),3));pg.setAttribute('aW',new THREE.Float32BufferAttribute(new Float32Array(2*b.order),1));
@@ -676,11 +682,11 @@ function resolve(quiet){
 }
 
 function report(res,quiet){const bar=$('mol');if(!mols.length){bar.textContent='—';return}
-bar.innerHTML=mols.map(m=>{const t=m.types.some(x=>x==='lattice'||x==='ionic')?'ionique':m.types.includes('polar')?'covalente polaire':m.types.length?'covalente':'monoatomique';return'<div>'+m.formula+' · '+t+(m.unstable?' ⚠':'')+'</div>'}).join('');
+bar.innerHTML=mols.map(m=>{const t=m.types.some(x=>x==='lattice'||x==='ionic')?'ionique':m.types.includes('metallic')?'métallique':m.types.includes('polar')?'covalente polaire':m.types.length?'covalente':'monoatomique';return'<div>'+m.formula+' · '+t+(m.unstable?' ⚠':'')+'</div>'}).join('');
 if(quiet)return;
 if(res.tr)toast('⇄ Transfert d\'électrons : liaison ionique','ok');
 mols.forEach(m=>{if(m.members.length>1&&!m.unstable)toast('✓ '+m.formula+' assemblée','ok');else if(m.unstable&&m.members.length>1)toast('⚠ '+m.formula+' : valence non saturée','warn')});
-if(atoms.filter(a=>isM(a.Z)&&!a.q).length>1)toast('· Liaison métallique non modélisée','warn')}
+}
 
 function ui(){const L=$('chL');L.innerHTML='';if(!atoms.length){L.innerHTML='<div id="empty">Chambre vide.<br>Cliquez un élément du tableau<br>pour injecter un atome.</div>';return}
 atoms.forEach(A=>{const al=ions(A.Z),r=document.createElement('div');r.className='row'+(sel===A?' sel':'');const ok=t=>t===0||al.includes(t);
@@ -729,16 +735,17 @@ function select(A){sel=A;
   ui()}
 
 function remove(A){atoms.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>y!==A)});dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMolecules();}
-const freeVal=a=>a.q===0?Math.max(0,cap(a.Z)-a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0)):0;
 function bondManual(A,B){
   if(A.q||B.q)return'ion';
   if(A.bonds.some(b=>(b.a===A&&b.b===B)||(b.a===B&&b.b===A)))return'dup';
-  if(cap(A.Z)<=0||cap(B.Z)<=0||A.mb.length>=cap(A.Z)||B.mb.length>=cap(B.Z))return'sat';
+  const va=isM(A.Z)?mcap(A.Z):cap(A.Z),vb=isM(B.Z)?mcap(B.Z):cap(B.Z);
+  if(va<=0||vb<=0||A.mb.length>=va||B.mb.length>=vb)return'sat';
   A.mb.push(B);B.mb.push(A);
   const res=solve(atoms);
+  if(A.q||B.q){A.mb=A.mb.filter(x=>x!==B);B.mb=B.mb.filter(x=>x!==A);solve(atoms);return'ion'}
   const m=res.mols.find(m=>m.members.includes(A));
   const uniq=[...new Set(m.members.map(a=>a.Z))];
-  if(uniq.length===1&&m.members.length>(HOMO_MAX[A.Z]||2)){
+  if(!isM(A.Z)&&uniq.length===1&&m.members.length>(HOMO_MAX[A.Z]||2)){
     A.mb=A.mb.filter(x=>x!==B);B.mb=B.mb.filter(x=>x!==A);
     return'impossible';
   }
@@ -751,17 +758,10 @@ addFn=z=>{
   resolve();
   const m=mols.find(m=>m.members.includes(A));
   const uniq=m?[...new Set(m.members.map(a=>a.Z))]:[z];
-  const others=atoms.filter(x=>x!==A);
-  const canBond=others.some(x=>x.q===0&&freeVal(x)>0);
   const n=m?m.members.length:1;
-  if(m&&uniq.length===1&&n>(HOMO_MAX[z]||2)){
+  if(m&&!isM(z)&&uniq.length===1&&n>(HOMO_MAX[z]||2)){
     remove(A);
     toast('⚠ '+SYM[z]+sub(n)+' impossible : '+SYM[z]+' ne forme pas de molécule au-delà de '+SYM[z]+sub(HOMO_MAX[z]||2),'err');
-    return;
-  }
-  if(A.radical>0&&others.length&&!canBond){
-    remove(A);
-    toast('⚠ '+SYM[z]+' impossible ici : aucune valence libre disponible dans la chambre','err');
     return;
   }
   select(A);
