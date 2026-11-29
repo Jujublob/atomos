@@ -315,6 +315,13 @@ function solve(at){
     ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
     const g=multi(cov.map(a=>rem.get(a)));
+    const hp=cov.map((_,i)=>i),hs=cov.map(()=>1),hz=cov.map(a=>a.Z),hf=x=>hp[x]===x?x:(hp[x]=hf(hp[x]));
+    g.b=g.b.filter(([i,j])=>{const A=cov[i],B=cov[j],ri=hf(i),rj=hf(j);
+    if(A.Z===B.Z&&hz[ri]===A.Z&&hz[rj]===A.Z&&ri!==rj&&hs[ri]+hs[rj]>(HOMO_MAX[A.Z]||2)){g.r[i]++;g.r[j]++;return false}
+    if(ri!==rj){const s=hs[ri]+hs[rj];hz[ri]=hz[ri]===hz[rj]?hz[ri]:-1;hp[rj]=ri;hs[ri]=s}
+    return true});
+    const gp={};cov.forEach((_,i)=>{const rt=hf(i);(gp[rt]=gp[rt]||[]).push(i)});
+    for(const rt in gp){const idx=gp[rt],g3=multi(idx.map(i=>g.r[i]));g3.b.forEach(([u,v])=>g.b.push([idx[u],idx[v]]));idx.forEach((gi,k)=>g.r[gi]=g3.r[k])}
     g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     cov.forEach((a,i)=>a.radical=g.r[i]);
     const g2=multi(met.map(a=>rem.get(a)));
