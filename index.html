@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<!--
+  ATOMOS · Chambre de réaction atomique
+  Créateurs : Claude · Qwen · DeepSeek · Mistral · Jujublob
+-->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ATOMOS · Chambre de réaction atomique</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--ac:#f5b352;--ink:#eae6db;--dim:rgba(234,230,219,.55);--panel:rgba(8,11,19,.78);--cellH:clamp(14px,3.1vh,28px)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.hidden{display:none!important}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#mast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;z-index:14;pointer-events:none}
+#mast .o{font-size:9px;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+#mast h1{margin:6px 0 4px;font:400 clamp(24px,3.6vw,40px) 'Marcellus',serif;letter-spacing:.3em;color:#f4efe2;text-shadow:0 0 30px color-mix(in srgb,var(--ac) 40%,transparent)}
+#mast .s{font-size:clamp(8px,1.1vw,11px);letter-spacing:.36em;color:var(--dim)}#mast .s b{color:var(--ac);font-weight:500}
+#mast .r{width:120px;height:1px;margin-top:10px;background:linear-gradient(90deg,var(--ac),transparent)}
+#tools{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;gap:7px;z-index:16}
+.tool{width:38px;height:38px;border-radius:11px;cursor:pointer;color:var(--dim);display:grid;place-items:center;padding:0;transition:.25s}
+.tool:hover,.tool.on{color:var(--ac);border-color:var(--ac)}.tool svg{width:17px;height:17px}
+
+/* PANNEAU INFO : pointer-events auto pour le scroll */
+#info{position:fixed;top:calc(62px + env(safe-area-inset-top));right:14px;z-index:15;width:262px;padding:12px 15px;border-radius:14px;pointer-events:auto;border-color:rgba(245,179,82,.28);max-height:calc(100vh - 400px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#info::-webkit-scrollbar{width:4px}
+#info::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
+
+#info .sym{font:400 38px/1 'Marcellus',serif;color:#fff;text-shadow:0 0 14px var(--ac)}
+#info .nm{font-size:12px;letter-spacing:.14em;margin-top:3px}#info .ct{font-size:8.5px;letter-spacing:.18em;color:var(--dim)}
+#info .d{margin-top:5px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 8px}
+#info .k{color:var(--dim);font-size:8px;letter-spacing:.12em;text-transform:uppercase;align-self:center}
+#info .v{font:10.5px 'JetBrains Mono',monospace;text-align:right}
+#info .cf{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font:9.5px/1.5 'JetBrains Mono',monospace;color:var(--ac)}
+#info .desc{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font:10px/1.5 'Space Grotesk',sans-serif;color:rgba(234,230,219,.85);text-align:justify}
+
+/* PANNEAU MOLÉCULE DÉPLACÉ EN BAS */
+#molPanel{display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15)}
+#molPanel .label{font-size:8px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+#molPanel .formula{font:400 24px 'Marcellus',serif;color:#fff;margin:2px 0}
+#molPanel .name{font-size:11px;color:var(--ac);margin-bottom:4px;letter-spacing:.1em;font-weight:500}
+#molPanel .mdesc{font:10px/1.5 'Space Grotesk',sans-serif;color:rgba(234,230,219,.85);text-align:justify}
+
+#chamber{position:fixed;top:calc(112px + env(safe-area-inset-top));left:14px;z-index:15;width:250px;max-height:44vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border-color:rgba(99,217,255,.22);pointer-events:auto}
+#chH{display:flex;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-size:9px;letter-spacing:.24em;color:var(--dim);text-transform:uppercase;justify-content:space-between}
+#chL{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer}
+.row.sel{border-color:var(--ac)}.row .cs{font:16px 'Marcellus',serif;width:24px;text-align:center}
+.row .cm{flex:1;font:9px/1.4 'JetBrains Mono',monospace;color:var(--dim)}.row .cm b{color:var(--ink);font-size:10.5px}
+.qb{width:22px;height:22px;margin-left:3px;border-radius:6px;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--dim);padding:0;font:12px 'JetBrains Mono',monospace}
+.qb:hover{color:var(--ac);border-color:var(--ac)}.qb[disabled]{opacity:.25;cursor:default}
+#empty{font-size:9.5px;color:var(--dim);text-align:center;padding:14px 6px;line-height:1.7}
+#mol{padding:8px 12px;border-top:1px solid rgba(255,255,255,.07);font:10px/1.6 'JetBrains Mono',monospace;color:var(--ac);min-height:30px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.tm{padding:8px 18px;border-radius:999px;background:rgba(8,11,19,.92);border:1px solid rgba(255,255,255,.14);font-size:10.5px;letter-spacing:.1em;animation:tin .4s both;max-width:88vw;text-align:center}
+.tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+#pt{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:12;width:min(100vw,1120px);border-bottom:0;border-radius:16px 16px 0 0;border-color:rgba(245,179,82,.22)}
+#ptH{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
+#ptT{font-size:9.5px;letter-spacing:.26em;color:var(--dim);text-transform:uppercase;margin-right:auto}
+#ptW{padding:2px 10px calc(9px + env(safe-area-inset-bottom));overflow-x:auto}#pt.closed #ptW{display:none}
+#ptG{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(7,var(--cellH)) 7px repeat(2,var(--cellH));gap:2px;min-width:620px}
+.pe{border-radius:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.8);transition:.2s;font-family:inherit}
+.pe:hover{transform:translateY(-1px);color:#fff;z-index:3;box-shadow:0 0 12px var(--cc)}
+.pe i{font:normal 6px 'JetBrains Mono',monospace;color:rgba(255,255,255,.45);line-height:1}.pe b{font:400 clamp(8px,1vw,12px)/1.15 'Marcellus',serif}
+.mk{display:grid;place-items:center;font:6px 'JetBrains Mono',monospace;color:rgba(255,255,255,.4);background:rgba(255,255,255,.04)}
+.ib{width:30px;height:30px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--dim);display:grid;place-items:center;padding:0}
+.ib:hover{color:var(--ac);border-color:var(--ac)}.ib svg{width:13px;height:13px}
+.seg{display:flex;border:1px solid rgba(255,255,255,.1);border-radius:9px;overflow:hidden}
+.seg button{display:flex;align-items:center;gap:5px;padding:6px 10px;cursor:pointer;background:none;border:0;color:var(--dim);font:9px 'Space Grotesk';letter-spacing:.1em}
+.seg i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}.seg .on{color:var(--ink);background:rgba(255,255,255,.09)}
+#scale{position:fixed;top:calc(22px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:13;font:10px 'JetBrains Mono',monospace;letter-spacing:.2em;color:var(--ac);text-shadow:0 0 10px #000;pointer-events:none;text-align:center;max-width:40vw}
+#flash{position:fixed;inset:0;background:#fff8ea;opacity:0;pointer-events:none;z-index:90}#flash.snap{animation:sh .32s ease-out}@keyframes sh{0%{opacity:.5}}
+#veil{position:fixed;inset:0;background:#04060c;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 1s}
+#veil.gone{opacity:0;pointer-events:none}#veil .vr{width:60px;height:60px;border-radius:50%;border:1px solid rgba(245,179,82,.2);border-top-color:var(--ac);animation:sp 2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}#veil h2{margin:0;font:22px 'Marcellus',serif;letter-spacing:.42em}#vs{font-size:10px;letter-spacing:.25em;color:var(--dim);text-align:center;padding:0 18px}
+#mast,#tools,#info,#chamber,#pt{opacity:0}body.ready #mast,body.ready #tools,body.ready #info,body.ready #chamber,body.ready #pt{animation:fi 1.2s .3s both}@keyframes fi{to{opacity:1}}
+@media(max-width:820px){#chamber{width:200px}#info{width:220px}#info .d{grid-template-columns:auto 1fr}}@media(max-width:600px){#chamber{display:none}}
+</style></head><body>
+<div id="stage"></div><div id="flash"></div>
+<header id="mast"><div class="o">Chambre de réaction · liaisons calculées en direct</div><h1>ATOMOS</h1><div class="r"></div></header>
+<nav id="tools">
+<button class="tool glass on" id="bDrift" title="Dérive (⇧+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="2.4"/></svg></button>
+<button class="tool glass" id="bLock" title="Suivre la sélection (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+<button class="tool glass" id="bReset" title="Recadrer (0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
+<button class="tool glass" id="bShot" title="Capture (⇧+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h3l2-2.5h6L17 8h3v11H4V8z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+<button class="tool glass" id="bReal" title="Échelle réelle (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 20h18M6 20V10M10 20V6M14 20V12M18 20V8"/></svg></button>
+</nav>
+
+<aside id="info" class="glass">
+  <!-- Infos Atome -->
+  <div class="sym" id="iS">—</div><div class="nm" id="iN">Sélectionnez un atome</div><div class="ct">Catégorie : <span id="iC">—</span></div>
+  <div class="d"><div class="k">Z</div><div class="v" id="iZ">—</div><div class="k">Masse</div><div class="v" id="iM">—</div><div class="k">p⁺</div><div class="v" id="iP">—</div><div class="k">n⁰</div><div class="v" id="iNn">—</div><div class="k">e⁻</div><div class="v" id="iE">—</div><div class="k">Charge</div><div class="v" id="iQ">0</div><div class="k">Valence</div><div class="v" id="iV">—</div><div class="k">χ Pauling</div><div class="v" id="iEN">—</div><div class="k">E/A</div><div class="v" id="iB">—</div><div class="k">Liaisons</div><div class="v" id="iL">—</div></div>
+  <div class="cf">CONFIGURATION ÉLECTRONIQUE<br><span id="iCf">—</span></div>
+  <div class="desc" id="iDesc">—</div>
+  
+  <!-- Infos Molécule (DÉPLACÉ EN BAS) -->
+  <div id="molPanel">
+    <div class="label">Molécule détectée</div>
+    <div class="formula" id="iMolF">—</div>
+    <div class="name" id="iMolN">—</div>
+    <div class="mdesc" id="iMolD">—</div>
+  </div>
+</aside>
+
+<div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div></div>
+<div id="toast"></div><div id="scale"></div>
+<div id="pt" class="glass"><div id="ptH"><button class="ib" id="ptTg" title="Replier (T)">▾</button><span id="ptT">Ajouter un atome · 118 éléments</span>
+<button class="ib" id="bPlay" title="Pause (Espace)">❚❚</button>
+<div class="seg" id="seg"><button data-s="gold" class="on" style="--c:#f5b352"><i></i>Or</button><button data-s="ice" style="--c:#7cd6ff"><i></i>Glace</button><button data-s="red" style="--c:#ff5d73"><i></i>Carmin</button></div></div>
+<div id="ptW"><div id="ptG"></div></div></div>
+<div id="veil"><div class="vr"></div><h2>ATOMOS</h2><div id="vs">Initialisation …</div></div>
+<script type="module">
+const $=i=>document.getElementById(i),TAU=Math.PI*2,coarse=matchMedia('(pointer:coarse)').matches;
+const st={play:true,spec:'gold',drift:!coarse,realScale:false};
+/* ===== DONNÉES ===== */
+const SYM=('_ H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
+const NAM=('_|Hydrogène|Hélium|Lithium|Béryllium|Bore|Carbone|Azote|Oxygène|Fluor|Néon|Sodium|Magnésium|Aluminium|Silicium|Phosphore|Soufre|Chlore|Argon|Potassium|Calcium|Scandium|Titane|Vanadium|Chrome|Manganèse|Fer|Cobalt|Nickel|Cuivre|Zinc|Gallium|Germanium|Arsenic|Sélénium|Brome|Krypton|Rubidium|Strontium|Yttrium|Zirconium|Niobium|Molybdène|Technétium|Ruthénium|Rhodium|Palladium|Argent|Cadmium|Indium|Étain|Antimoine|Tellure|Iode|Xénon|Césium|Baryum|Lanthane|Cérium|Praséodyme|Néodyme|Prométhium|Samarium|Europium|Gadolinium|Terbium|Dysprosium|Holmium|Erbium|Thulium|Ytterbium|Lutécium|Hafnium|Tantale|Tungstène|Rhénium|Osmium|Iridium|Platine|Or|Mercure|Thallium|Plomb|Bismuth|Polonium|Astate|Radon|Francium|Radium|Actinium|Thorium|Protactinium|Uranium|Neptunium|Plutonium|Américium|Curium|Berkélium|Californium|Einsteinium|Fermium|Mendélévium|Nobélium|Lawrencium|Rutherfordium|Dubnium|Seaborgium|Bohrium|Hassium|Meitnérium|Darmstadtium|Roentgenium|Copernicium|Nihonium|Flérovium|Moscovium|Livermorium|Tenness|Oganesson').split('|');
+const MAS=[0,1.008,4.003,6.94,9.012,10.81,12.011,14.007,15.999,18.998,20.18,22.99,24.305,26.982,28.085,30.974,32.06,35.45,39.948,39.098,40.078,44.956,47.867,50.942,51.996,54.938,55.845,58.933,58.693,63.546,65.38,69.723,72.63,74.922,78.971,79.904,83.798,85.468,87.62,88.906,91.224,92.906,95.95,98,101.07,102.91,106.42,107.87,112.41,114.82,118.71,121.76,127.6,126.9,131.29,132.91,137.33,138.91,140.12,140.91,144.24,145,150.36,151.96,157.25,158.93,162.5,164.93,167.26,168.93,173.05,174.97,178.49,180.95,183.84,186.21,190.23,192.22,195.08,196.97,200.59,204.38,207.2,208.98,209,210,222,223,226,227,232.04,231.04,238.03,237,244,243,247,247,251,252,257,258,259,266,267,268,269,270,277,278,281,282,285,286,289,290,293,294,294];
+const ENS=[0,2.2,0,.98,1.57,2.04,2.55,3.04,3.44,3.98,0,.93,1.31,1.61,1.9,2.19,2.58,3.16,0,.82,1,1.36,1.54,1.63,1.66,1.55,1.83,1.88,1.91,1.9,1.65,1.81,2.01,2.18,2.55,2.96,3,.82,.95,1.22,1.33,1.6,2.16,1.9,2.2,2.28,2.2,1.93,1.69,1.78,1.96,2.05,2.1,2.66,2.6,.79,.89,1.1,1.12,1.13,1.14,1.13,1.17,1.2,1.2,1.2,1.22,1.23,1.24,1.25,1.1,1.27,1.3,1.5,2.36,1.9,2.2,2.2,2.28,2.54,2,1.62,2.33,2.02,2,2.2,2.2,.7,.9,1.1,1.3,1.5,1.38,1.36,1.28,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8];
+
+const DESC=[
+  "",
+  "L'élément le plus abondant de l'univers, carburant des étoiles.",
+  "Gaz noble inerte, utilisé en cryogénie et aérostation.",
+  "Métal alcalin léger, indispensable aux batteries modernes.",
+  "Métal rare et toxique, utilisé en aérospatiale.",
+  "Métalloïde dur, utilisé dans les verres et détergents.",
+  "Pilier de la vie organique, se présente en diamant ou graphite.",
+  "Compose 78% de l'air, essentiel aux protéines.",
+  "Vital pour la respiration, compose l'eau et l'ozone.",
+  "Halogène le plus réactif, renforce l'émail des dents.",
+  "Gaz noble illuminant les enseignes lumineuses.",
+  "Métal alcalin réactif, composant du sel de table.",
+  "Métal léger, au cœur de la chlorophylle.",
+  "Métal léger et résistant, omniprésent dans l'industrie.",
+  "Base de l'électronique moderne et du verre.",
+  "Essentiel à l'ADN et aux os, utilisé en agriculture.",
+  "Non-métal jaune, odeur caractéristique (œuf pourri).",
+  "Halogène toxique, désinfectant de l'eau.",
+  "Gaz noble abondant, protège le métal lors du soudage.",
+  "Métal alcalin vital pour les nerfs, présent dans les bananes.",
+  "Métal structurant des os et coquillages.",
+  "Métal rare, utilisé dans les alliages aérospatiaux.",
+  "Métal ultra-résistant et léger, biocompatible.",
+  "Métal dur, renforce les alliages d'acier.",
+  "Métal brillant, donne l'aspect inoxydable à l'acier.",
+  "Métal fragile, essentiel à la fabrication de l'acier.",
+  "Métal le plus utilisé au monde, compose le noyau terrestre.",
+  "Métal magnétique, utilisé dans les batteries et aimants.",
+  "Métal résistant à la corrosion, allié au fer.",
+  "Excellent conducteur électrique et thermique.",
+  "Métal protecteur contre la rouille, vital pour l'immunité.",
+  "Métal fondant à basse température, dans les LED.",
+  "Semi-conducteur, précurseur du silicium.",
+  "Métalloïde toxique, utilisé dans les semi-conducteurs.",
+  "Oligoélément, confère des propriétés photovoltaïques.",
+  "Liquide rouge-brun, utilisé en photographie.",
+  "Gaz noble, utilisé dans les lampes flash.",
+  "Métal alcalin, utilisé dans les horloges atomiques.",
+  "Métal alcalino-terreux, colore les feux d'artifice en rouge.",
+  "Métal rare, dans les supraconducteurs et écrans.",
+  "Métal résistant, utilisé dans le nucléaire.",
+  "Métal supraconducteur, allié au titane.",
+  "Métal très réfractaire, renforce l'acier.",
+  "Premier élément artificiel, utilisé en imagerie médicale.",
+  "Métal dur, catalyseur dans l'industrie chimique.",
+  "Métal précieux, catalyseur des pots catalytiques.",
+  "Métal précieux, absorbe l'hydrogène.",
+  "Meilleur conducteur électrique, métal précieux.",
+  "Métal toxique, utilisé dans les anciennes batteries.",
+  "Métal mou, utilisé dans les écrans tactiles.",
+  "Métal ancien, utilisé dans les soudures et le bronze.",
+  "Métalloïde, ignifugeant dans les plastiques.",
+  "Métalloïde, dans les panneaux solaires.",
+  "Halogène solide, vital pour la thyroïde.",
+  "Gaz noble, utilisé dans les phares et anesthésiants.",
+  "Métal alcalin, base des horloges atomiques.",
+  "Métal alcalino-terreux, colore les feux en vert.",
+  "Lanthanide, utilisé dans les batteries NiMH.",
+  "Lanthanide abondant, dans les pierres à briquet.",
+  "Lanthanide, colore les verres en vert.",
+  "Lanthanide, compose les aimants superpuissants.",
+  "Lanthanide radioactif, utilisé dans les peintures luminescentes.",
+  "Lanthanide, dans les aimants et réacteurs nucléaires.",
+  "Lanthanide, phosphorescent pour les écrans.",
+  "Lanthanide, agent de contraste en IRM.",
+  "Lanthanide, utilisé dans les lampes fluorescentes.",
+  "Lanthanide, améliore la résistance des aimants.",
+  "Lanthanide, utilisé dans les lasers médicaux.",
+  "Lanthanide, amplificateur pour fibres optiques.",
+  "Lanthanide, utilisé dans les lasers et rayons X.",
+  "Lanthanide, utilisé dans les horloges atomiques.",
+  "Lanthanide, détecteur dans les scanners médicaux.",
+  "Métal réfractaire, utilisé dans les réacteurs nucléaires.",
+  "Métal dense, utilisé dans l'électronique et les condensateurs.",
+  "Métal au point de fusion le plus élevé, filaments d'ampoules.",
+  "Métal réfractaire, allié aux superalliages.",
+  "Métal le plus dense, utilisé dans les stylos de luxe.",
+  "Métal très résistant, allié aux bougies d'allumage.",
+  "Métal précieux, catalyseur et bijoux.",
+  "Métal précieux inaltérable, symbole de richesse.",
+  "Seul métal liquide à température ambiante.",
+  "Métal toxique, autrefois utilisé comme raticide.",
+  "Métal lourd et dense, utilisé dans les batteries de voitures.",
+  "Métal lourd non toxique, substitut du plomb.",
+  "Élément hautement radioactif, antistatique.",
+  "Halogène radioactif ultra-rare.",
+  "Gaz noble radioactif, présent dans les sous-sols.",
+  "Métal alcalin le plus instable de la nature.",
+  "Métal radioactif, découvreur du radium par Curie.",
+  "Actinide, utilisé dans les générateurs neutroniques.",
+  "Actinide fertile, alternative à l'uranium.",
+  "Actinide radioactif, utilisé en recherche.",
+  "Métal radioactif lourd, base de l'énergie nucléaire.",
+  "Actinide synthétique, premier transuranien.",
+  "Actinide radioactif, utilisé en armement et réacteurs.",
+  "Actinide synthétique, détecteur de fumée.",
+  "Actinide synthétique, source d'énergie pour sondes spatiales.",
+  "Actinide synthétique, cible en physique nucléaire.",
+  "Actinide synthétique, source de neutrons puissante.",
+  "Actinide synthétique, découvert après la bombe H.",
+  "Actinide synthétique ultra-rare.",
+  "Actinide synthétique nommé d'après Mendeleïev.",
+  "Actinide synthétique nommé d'après Nobel.",
+  "Actinide synthétique nommé d'après Lawrence.",
+  "Élément transactinide synthétique.",
+  "Élément transactinide nommé d'après Dubna.",
+  "Élément transactinide nommé d'après Seaborg.",
+  "Élément transactinide nommé d'après Bohr.",
+  "Élément transactinide nommé d'après Hesse.",
+  "Élément transactinide nommé d'après Meitner.",
+  "Élément transactinide nommé d'après Darmstadt.",
+  "Élément transactinide nommé d'après Roentgen.",
+  "Élément transactinide nommé d'après Copernic.",
+  "Élément transactinide nommé d'après le Japon.",
+  "Élément transactinide nommé d'après Flerov.",
+  "Élément transactinide nommé d'après Moscou.",
+  "Élément transactinide nommé d'après Livermore.",
+  "Élément transactinide nommé d'après le Tennessee.",
+  "Élément transactinide nommé d'après Oganessian."
+];
+
+function pos(z){if(z===1)return[1,1];if(z===2)return[1,18];if(z<=4)return[2,z-2];if(z<=10)return[2,z+8];if(z<=12)return[3,z-10];if(z<=18)return[3,z];if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];if(z<=56)return[6,z-54];if(z<=71)return[9,z-53];if(z<=86)return[6,z-68];if(z<=88)return[7,z-86];if(z<=103)return[10,z-85];return[7,z-100];}
+const NM=new Set([6,7,8,15,16,34]),MD=new Set([5,14,32,33,51,52]);
+const CATS={alkali:['MÉTAL ALCALIN','#ff6b6b'],'alk-earth':['ALCALINO-TERREUX','#ffa94d'],trans:['MÉTAL DE TRANSITION','#ffd43b'],post:['MÉTAL PAUVRE','#a9e34b'],metalloid:['MÉTALLOÏDE','#63e6be'],nonmetal:['NON-MÉTAL','#4dabf7'],halogen:['HALOGÈNE','#da77f2'],noble:['GAZ NOBLE','#fcc419'],lanth:['LANTHANIDE','#3bc9db'],act:['ACTINIDE','#ff8787']};
+const P=[],K=[];for(let z=1;z<=118;z++){P[z]=pos(z);const[r,c]=P[z];K[z]=z===1?'nonmetal':r>=9?(z<72?'lanth':'act'):c===1?'alkali':c===2?'alk-earth':c===18?'noble':c===17?'halogen':c<=12?'trans':NM.has(z)?'nonmetal':MD.has(z)?'metalloid':'post';}
+const METAL=new Set(['alkali','alk-earth','trans','post','lanth','act']),isM=z=>METAL.has(K[z]);
+const TR={3:[3],4:[4],5:[3],6:[3],7:[2],8:[2,3],9:[2],10:[2],11:[1,2],12:[2]};
+function ions(z){const c=P[z][1],k=K[z];if(z===1)return[1,-1];if(k==='alkali')return[1];if(k==='alk-earth')return[2];if(k==='lanth')return[3];if(k==='act')return z===92?[4,6]:z===90?[4]:[3];if(k==='trans')return TR[c];if(k==='halogen')return[-1];if(k==='noble')return[];
+if(k==='post')return c===13?(z===81?[1,3]:[3]):c===14?[2,4]:c===15?[3]:z===84?[-2]:[2];return c===15?[-3]:c===16?[-2]:[];}
+function cap(z){if(z===1)return 1;if(K[z]==='noble'||isM(z))return 0;const c=P[z][1];return c===13?3:c===14?4:c===15?3:c===16?2:c===17?1:0;}
+const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6],['5s',2],['4d',10],['5p',6],['6s',2],['4f',14],['5d',10],['6p',6],['7s',2],['5f',14],['6d',10],['7p',6]];
+const sup=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]),sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+const shells=e=>{const s={};let l=e;for(const[n,c]of SUBS){if(l<=0)break;const a=Math.min(c,l);s[+n[0]]=(s[+n[0]]||0)+a;l-=a}return s};
+const econf=e=>{const p=[];let l=e;for(const[n,c]of SUBS){if(l<=0)break;const a=Math.min(c,l);p.push(n+sup(a));l-=a}return p.join(' ')};
+const qs=q=>q===0?'0':Math.abs(q)+(q>0?'+':'−');
+const bpn=(Z,A)=>{const d=(Z%2===0&&(A-Z)%2===0)?11.18/Math.sqrt(A):(Z%2&&(A-Z)%2)?-11.18/Math.sqrt(A):0;return(15.75*A-17.8*Math.pow(A,2/3)-.711*Z*(Z-1)/Math.cbrt(A)-23.7*Math.pow(A-2*Z,2)/A+d)/A};
+
+/* ============================================================
+   PARAMÈTRES D'ÉCHELLE RÉELLE
+   ============================================================ */
+const REAL = {
+    atomRadius: { H: 0.25, O: 0.6, default: 0.5 },
+    bondLength: { 'H-O': 0.96, default: 1.2 },
+    nucleusRadius: (Z) => 1.2 * Math.cbrt(Z) * 1e-5,
+    protonRadius: 0.84 * 1e-5,
+    quarkSize: 1e-13,
+    electronOrbitSpeed: 0.5,
+    quarkJitter: 0.001,
+    gluonJitter: 0.0005
+};
+
+/* ============================================================
+   CHIMIE
+   ============================================================ */
+function multi(caps){const r=caps.slice(),b=[];for(let g=0;g<600;g++){const i=r.map((v,k)=>[v,k]).filter(p=>p[0]>0).sort((x,y)=>y[0]-x[0]);if(i.length<2)break;r[i[0][1]]--;r[i[1][1]]--;b.push([i[0][1],i[1][1]])}return{b,r}}
+function bip(A,B){const a=A.slice(),b=B.slice(),o=[];for(let g=0;g<600;g++){const i=a.indexOf(Math.max(...a,0)),j=b.indexOf(Math.max(...b,0));if(i<0||j<0||a[i]<=0||b[j]<=0)break;a[i]--;b[j]--;o.push([i,j])}return{o,a,b}}
+function autoIon(at){const ne=at.filter(a=>a.q===0&&!a.userQ),ms=ne.filter(a=>isM(a.Z)&&ions(a.Z).some(q=>q>0)),ns=ne.filter(a=>!isM(a.Z)&&ions(a.Z).some(q=>q<0));if(!ms.length||!ns.length)return false;
+const po=z=>ions(z).filter(q=>q>0).sort((x,y)=>x-y),mq=ms.map(a=>po(a.Z)[0]),nq=ns.map(a=>Math.abs(ions(a.Z).filter(q=>q<0).sort((x,y)=>y-x)[0]));let S=mq.reduce((a,b)=>a+b,0);const T=nq.reduce((a,b)=>a+b,0);
+for(let g=0;S<T&&g<30;g++){let d=false;for(let i=0;i<ms.length&&!d;i++){const o=po(ms[i].Z),n=o.indexOf(mq[i])+1;if(n<o.length&&S-mq[i]+o[n]<=T){S+=o[n]-mq[i];mq[i]=o[n];d=true}}if(!d)break}
+if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,i)=>{a.q=-nq[i];a.autoQ=true});return true}
+
+function solve(at){
+    at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
+    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),g=multi(ne.map(a=>cap(a.Z)));
+    g.b.forEach(([i,j])=>{const A=ne[i],B=ne[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
+    ne.forEach((a,i)=>a.radical=g.r[i]);
+    const ca=at.filter(a=>a.q>0),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
+    ig.o.forEach(([i,j])=>{const b={a:ca[i],b:an[j],order:1,fl:'lattice'};b.a.bonds.push(b);b.b.bonds.push(b);mg.push(b)});
+    ca.forEach((a,i)=>{if(ig.a[i]>0)a.free=true});an.forEach((a,i)=>{if(ig.b[i]>0)a.free=true});
+    const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
+    const cp={};at.forEach((a,i)=>(cp[f(i)]=cp[f(i)]||[]).push(a));
+    const mols=Object.values(cp).map(m=>{const c={};m.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const net=m.reduce((s,a)=>s+a.q,0),hc=c[6]!==undefined;
+    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):SYM[a].localeCompare(SYM[b]));
+    let fm=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');if(net)fm+=(net>0?'⁺':'⁻').repeat(Math.abs(net));
+    return{members:m,formula:fm,types:[...new Set(m.flatMap(a=>a.bonds.map(b=>b.fl)))],unstable:m.some(a=>a.radical>0||a.free)}});
+    return{bonds:mg,mols,tr}
+}
+
+/* ============================================================
+   RECHERCHE INTERNET & SAUVEGARDE
+   ============================================================ */
+const fetchCache = new Map();
+
+async function fetchMolInfo(formula) {
+    if (fetchCache.has(formula)) return fetchCache.get(formula);
+    let result = { name: null, desc: null };
+    const cleanFormula = formula.replace(/[₀₁₂₃₄₅₆₇₈₉]/g, d => String.fromCharCode(d.charCodeAt(0) - 8320)).replace(/[⁺⁻]/g, '');
+
+    try {
+        const wikiUrl = `https://fr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(cleanFormula)}&redirects=1&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
+        const res = await fetch(wikiUrl);
+        if (res.ok) {
+            const data = await res.json();
+            const pages = data?.query?.pages;
+            if (pages) {
+                const page = Object.values(pages)[0];
+                if (page && page.pageid && page.pageid !== -1 && page.extract) {
+                    result.name = page.title;
+                    // Description tronquée à la PREMIÈRE phrase
+                    let sentences = page.extract.split(/(?<=[.!?])\s+/);
+                    result.desc = sentences[0];
+                }
+            }
+        }
+    } catch (e) { console.warn("Wiki exact failed", e); }
+
+    if (!result.name) {
+        try {
+            const searchUrl = `https://fr.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanFormula)}&srlimit=5&format=json&origin=*`;
+            const res = await fetch(searchUrl);
+            if (res.ok) {
+                const data = await res.json();
+                const hits = data?.query?.search;
+                if (hits && hits.length > 0) {
+                    const best = hits.find(h => /eau|water|acide|oxide|hydroxide/i.test(h.title) || /formule/i.test(h.snippet));
+                    if (best) {
+                        result.name = best.title;
+                        const pageUrl = `https://fr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(best.title)}&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
+                        const pageRes = await fetch(pageUrl);
+                        if (pageRes.ok) {
+                            const pageData = await pageRes.json();
+                            const pages = pageData?.query?.pages;
+                            if (pages) {
+                                const page = Object.values(pages)[0];
+                                if (page && page.extract) {
+                                    let sentences = page.extract.split(/(?<=[.!?])\s+/);
+                                    result.desc = sentences[0]; // 1 phrase
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e) { console.warn("Wiki search failed", e); }
+    }
+
+    if (!result.name) {
+        try {
+            const pubchemUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/${encodeURIComponent(cleanFormula)}/property/Title,IUPACName/JSON`;
+            const res = await fetch(pubchemUrl);
+            if (res.ok) {
+                const data = await res.json();
+                const props = data?.PropertyTable?.Properties;
+                if (props && props.length > 0) {
+                    result.name = props[0].Title || props[0].IUPACName || cleanFormula;
+                    result.desc = "Nom chimique trouvé sur PubChem. Description en français non disponible.";
+                }
+            }
+        } catch (e) { console.warn("PubChem failed", e); }
+    }
+    
+    fetchCache.set(formula, result);
+    return result;
+}
+
+function saveMolecules() {
+    try {
+        const data = atoms.map(A => ({ Z: A.Z, q: A.q, home: A.home.toArray() }));
+        localStorage.setItem('atomos_molecules', JSON.stringify(data));
+    } catch (e) { console.warn("Save failed", e); }
+}
+
+function loadMolecules() {
+    try {
+        const raw = localStorage.getItem('atomos_molecules');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data) && data.length > 0) {
+            atoms.slice().forEach(A => { dispose(A.group); scene.remove(A.group); atoms.splice(atoms.indexOf(A), 1); });
+            sel = null; follow = null; $('bLock').classList.remove('on');
+            data.forEach(item => {
+                const A = createAtom(item.Z);
+                A.q = item.q;
+                A.home.fromArray(item.home);
+                A.pos.copy(A.home);
+                A.placed = true;
+                atoms.push(A);
+            });
+            resolve(true);
+            toast('✓ Molécules restaurées', 'ok');
+        }
+    } catch (e) { console.warn("Load failed", e); }
+}
+
+/* ===== UI ===== */
+function toast(m,k){const d=document.createElement('div');d.className='tm '+(k||'');d.textContent=m;$('toast').appendChild(d);setTimeout(()=>{d.style.transition='opacity .6s';d.style.opacity=0;setTimeout(()=>d.remove(),650)},3400);while($('toast').children.length>3)$('toast').firstChild.remove()}
+let addFn=()=>{};
+for(let z=1;z<=118;z++){const b=document.createElement('button');b.className='pe';b.style.gridRow=P[z][0];b.style.gridColumn=P[z][1];b.style.setProperty('--cc',CATS[K[z]][1]);b.style.borderColor=CATS[K[z]][1]+'66';b.title=z+' · '+NAM[z];b.innerHTML='<i>'+z+'</i><b>'+SYM[z]+'</b>';b.onclick=()=>addFn(z);$('ptG').appendChild(b)}
+[[6,'57-71'],[7,'89-103']].forEach(([r,t])=>{const m=document.createElement('div');m.className='mk';m.textContent=t;m.style.gridRow=r;m.style.gridColumn=3;$('ptG').appendChild(m)});
+if(innerHeight<780||coarse)$('pt').classList.add('closed');$('ptTg').onclick=()=>$('pt').classList.toggle('closed');
+
+/* ===== SHADERS ===== */
+const NZ=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+float fb(vec3 p){return .5*n3(p)+.25*n3(p*2.03)+.125*n3(p*4.1)+.0625*n3(p*8.3);}`;
+const NUC_V=`varying vec3 vN,vW,vO;void main(){vO=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const NUC_F=`uniform float uT,uF;uniform vec3 uH,uM,uK,uC;varying vec3 vN,vW,vO;`+NZ+`
+void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(vec3(.5,.6,.5));
+float a=fb(vO*2.6+uT*.04),b=fb(vO*4.2+vec3(7.)-uT*.03);
+float cr=max(1.-smoothstep(0.,.07,abs(a-.5)),(1.-smoothstep(0.,.05,abs(b-.5)))*.7);
+float fl=.65+.35*sin(uT*.8+a*9.);vec3 mc=mix(uM,uC,.3);
+vec3 em=mix(mc,uH,cr*fl)*cr*fl*1.5+mc*(1.-smoothstep(0.,.25,abs(a-.5)))*.1;
+float nd=max(dot(N,V),0.),fr=pow(1.-nd,3.);
+vec3 c=vec3(.02,.022,.03)*(.5+1.2*max(dot(N,L),0.))+uK*fr*.5+uK*pow(max(dot(N,normalize(L+V)),0.),70.)*.45;
+gl_FragColor=vec4(c+em,uF);}`;
+const QP=`uniform float uT,uR;vec3 qp(vec3 c,float i,float s,float t){
+if(i>2.5){vec3 d=normalize(vec3(sin(s*91.+i*3.),sin(s*57.+i),sin(s*33.-i*5.)));return c+d*uR*(.55+.4*sin(t*2.+s*50.+i));}
+float ph=i*2.094+s*6.28,w=1.6+s;return c+uR*.5*vec3(sin(t*w+ph)*cos(t*.7+s*9.),sin(t*w*1.3+ph*1.7),cos(t*w+ph)*sin(t*.9+s*7.));}
+vec3 qc(float i,float t){vec3 c=.5+.5*cos(6.2832*(vec3(0.,.3333,.6667)+t*.25+i*.3333));return pow(c,vec3(2.))*1.5;}`;
+const QK_V=`attribute vec4 aQ;uniform float uPS,uF;varying vec3 vC;varying float vA;`+QP+`
+void main(){vec3 p=qp(position,aQ.x,aQ.z,uT);vec4 vp=modelViewMatrix*vec4(p,1.);bool sea=aQ.x>2.5;
+vC=sea?vec3(.7,.6,1.):qc(aQ.x,uT);vA=uF*(sea?pow(max(0.,sin(uT*3.+aQ.z*50.+aQ.x)),4.)*.8:.95);
+gl_PointSize=clamp(uR*(sea?.16:.3)*uPS/-vp.z,1.,70.);gl_Position=projectionMatrix*vp;}`;
+const GL_V=`attribute vec4 aG;uniform float uF;varying vec3 vC;varying float vA;`+QP+`
+void main(){vec3 pa=qp(position,aG.x,aG.z,uT),pb=qp(position,aG.y,aG.z,uT);vec3 pr=normalize(cross(pb-pa,vec3(.3,1.,.2))+1e-4);float u=aG.w;
+vec3 p=mix(pa,pb,u)+pr*uR*.07*sin(u*18.85-uT*9.+aG.z*20.)*sin(u*3.1416);
+vC=mix(qc(aG.x,uT),qc(aG.y,uT),u)*.8;vA=uF*.55;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+const GL_F=`varying vec3 vC;varying float vA;void main(){gl_FragColor=vec4(vC,vA);}`;
+const NU_V=`attribute vec3 aC;varying vec3 vN,vW,vCl;void main(){vCl=aC;mat4 m=modelMatrix*instanceMatrix;vN=normalize(mat3(m)*normal);vec4 w=m*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const NU_F=`uniform float uA;varying vec3 vN,vW,vCl;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),L=normalize(vec3(.5,.6,.5));float nd=max(dot(N,V),0.),fr=pow(1.-nd,2.5);
+vec3 c=vCl*(.2+.7*max(dot(N,L),0.))+vCl*fr*.7+vec3(pow(max(dot(N,normalize(L+V)),0.),40.)*.25);gl_FragColor=vec4(c,uA>.9?1.:uA*(.4+.6*(1.-nd)));}`;
+const PT_V=`attribute vec4 aS;uniform float uT,uPS,uSz,uAl,uSp,uMn;uniform vec3 uA,uB;varying vec3 vC;varying float vA;
+void main(){float r=length(position.xz);float th=atan(position.z,position.x)+uT*uSp*pow(6./max(r,3.),.6);vec3 p=vec3(cos(th)*r,position.y,sin(th)*r);
+vec4 vp=modelViewMatrix*vec4(p,1.);float vz=-vp.z;vC=mix(uA,uB,aS.z)*(.4+aS.w)*(.8+.2*sin(uT*(.4+aS.y)+aS.z*40.));
+gl_PointSize=clamp(uSz*(.4+aS.x)*uPS/vz,uMn,40.);vA=uAl*smoothstep(1.,4.,vz);gl_Position=projectionMatrix*vp;}`;
+const AT_V=`attribute vec4 aS;attribute float aW;uniform float uT,uPS;uniform vec3 uA,uB;varying vec3 vC;varying float vA;
+void main(){vec3 p=position;float v=step(.5,aW);
+if(v<.5){float w=(.12+aS.x*.3)*(aS.y>.5?1.:-1.);float c=cos(uT*w),s=sin(uT*w);p.xz=mat2(c,-s,s,c)*p.xz;}else{p+=normalize(p+.001)*sin(uT*1.6+aS.y*40.)*.04;}
+vec4 vp=modelViewMatrix*vec4(p,1.);vC=v>.5?uA*.85:uB*.6;vA=v>.5?.38:.3;
+gl_PointSize=clamp((v>.5?.07:.05)*(.6+aS.x)*uPS/-vp.z,1.2,9.);gl_Position=projectionMatrix*vp;}`;
+const PT_F=`varying vec3 vC;varying float vA;void main(){vec2 c=gl_PointCoord*2.-1.;float r=length(c);if(r>1.)discard;gl_FragColor=vec4(vC,(exp(-r*r*6.)+exp(-r*2.5)*.25)*vA);}`;
+const SP_V=`attribute float aW;uniform float uPS;void main(){vec4 vp=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(.11*uPS/-vp.z,2.,16.);gl_Position=projectionMatrix*vp;}`;
+const SP_F=`void main(){vec2 c=gl_PointCoord*2.-1.;float r=length(c);if(r>1.)discard;gl_FragColor=vec4(vec3(1.,.97,.9)*1.1,exp(-r*r*4.5)*.95);}`;
+const LN_V=`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const LN_F=`uniform vec3 uK;varying vec3 vN;void main(){gl_FragColor=vec4(uK*1.5,pow(abs(vN.z),2.5)*.28);}`;
+const GRADE={uniforms:{tDiffuse:{value:null},uT:{value:0},uRes:{value:null}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`uniform sampler2D tDiffuse;uniform float uT;uniform vec2 uRes;varying vec2 vUv;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+float gh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){vec2 c=vUv-.5;float r2=dot(c,c);vec2 o=c*r2*.003;vec3 col=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);
+col=aces(col*.95);float l=dot(col,vec3(.299,.587,.114));col=mix(col,col*vec3(.96,1.,1.06),(1.-smoothstep(0.,.45,l))*.5);col=mix(col,col*vec3(1.04,1.,.97),smoothstep(.5,1.,l)*.4);
+col*=1.-.45*smoothstep(.15,.75,r2);col+=(gh(vUv*uRes+uT*61.7)-.5)*.026*(.4+.6*(1.-l));gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(1./2.2)),1.);}`};
+const SPEC={gold:{css:'#f5b352',h:'#ffedc2',m:'#ff9a3a',k:'#ffc773',a:'#ffb84d',b:'#63d9ff'},ice:{css:'#7cd6ff',h:'#eafcff',m:'#79c9ff',k:'#a8dcff',a:'#8fd9ff',b:'#8f9bff'},red:{css:'#ff5d73',h:'#ffe6d4',m:'#ff5c49',k:'#ff8a70',a:'#ff6d7e',b:'#4ce6cf'}};
+
+/* ===== DÉMARRAGE ===== */
+(async()=>{try{
+const THREE=await import('three');
+const[{OrbitControls},{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{FXAAShader}]=await Promise.all(['controls/OrbitControls','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/UnrealBloomPass','postprocessing/ShaderPass','shaders/FXAAShader'].map(p=>import('three/addons/'+p+'.js')));
+const V3=THREE.Vector3,Col=THREE.Color;
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+if(!renderer.capabilities.isWebGL2)throw new Error('WebGL2 requis');
+renderer.setClearColor(0x03050b,1);$('stage').appendChild(renderer.domElement);const canvas=renderer.domElement;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.000001,3000); // Near plane très bas
+camera.position.set(0,6,24);
+const ctl=new OrbitControls(camera,canvas);
+ctl.enableDamping=true;ctl.dampingFactor=.06;
+ctl.rotateSpeed=.55;
+ctl.zoomSpeed=1.2;
+ctl.panSpeed=1.0;
+ctl.enablePan=true;
+ctl.screenSpacePanning=true;
+ctl.zoomToCursor=true;
+ctl.minDistance=0.00001; // Permettre un zoom extrême
+ctl.maxDistance=400;
+ctl.autoRotateSpeed=.35;
+const composer=new EffectComposer(renderer,renderer.extensions.get('EXT_color_buffer_float')?undefined:new THREE.WebGLRenderTarget(1,1,{type:THREE.UnsignedByteType}));
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,.78);composer.addPass(bloom);
+const grade=new ShaderPass(GRADE);grade.uniforms.uRes.value=new THREE.Vector2(1,1);composer.addPass(grade);
+const fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
+const U={uT:{value:0},uPS:{value:1000},uA:{value:new Col()},uB:{value:new Col()},uK:{value:new Col()},uH:{value:new Col()},uM:{value:new Col()}};
+const tg={a:new Col(),b:new Col(),k:new Col(),h:new Col(),m:new Col()};
+function size(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,1.6);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
+fxaa.material.uniforms.resolution.value.set(1/(w*pr),1/(h*pr));grade.uniforms.uRes.value.set(w*pr,h*pr);U.uPS.value=h*pr*.5/Math.tan(THREE.MathUtils.degToRad(21));camera.aspect=w/h;camera.updateProjectionMatrix()}
+size();addEventListener('resize',size);
+/* décor */
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},gs=()=>(rnd()+rnd()+rnd()-1.5)*.8;
+function pts(n,fill,o){const p=new Float32Array(n*3),s=new Float32Array(n*4);for(let i=0;i<n;i++){fill(p,s,i);s[i*4]=rnd();s[i*4+1]=rnd();s[i*4+2]=rnd();s[i*4+3]=Math.pow(rnd(),1.5)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aS',new THREE.BufferAttribute(s,4));
+const m=new THREE.ShaderMaterial({uniforms:{uT:U.uT,uPS:U.uPS,uA:U.uA,uB:U.uB,uSz:{value:o.sz},uAl:{value:o.al},uSp:{value:o.sp},uMn:{value:o.mn}},vertexShader:PT_V,fragmentShader:PT_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const q=new THREE.Points(g,m);q.frustumCulled=false;scene.add(q);return q}
+pts(coarse?7000:12000,(p,s,i)=>{const z=rnd()*2-1,f=rnd()*TAU,x=Math.sqrt(1-z*z),r=120+rnd()*90;p[i*3]=x*Math.cos(f)*r;p[i*3+1]=z*r;p[i*3+2]=x*Math.sin(f)*r},{sz:.35,al:.9,sp:0,mn:1});
+const dust=pts(coarse?16000:30000,(p,s,i)=>{let r,th,y;if(rnd()<.25){r=13+Math.pow(rnd(),.7)*50;th=rnd()*TAU;y=gs()*(.8+r*.05)}else{const a=Math.floor(rnd()*3);r=13+Math.pow(rnd(),.62)*48;th=a*TAU/3+r*.2+gs()*.4;y=gs()*(.5+r*.04)}
+p[i*3]=Math.cos(th)*r;p[i*3+1]=y;p[i*3+2]=Math.sin(th)*r},{sz:.11,al:.5,sp:.12,mn:.8});dust.rotation.set(.12,0,-.05);
+/* ===== atomes ===== */
+const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const sphG=new THREE.SphereGeometry(1,48,32),cylG=new THREE.CylinderGeometry(.03,.03,1,8,1,true),lensG=new THREE.SphereGeometry(.5,16,12);
+const lensM=new THREE.ShaderMaterial({uniforms:{uK:U.uK},vertexShader:LN_V,fragmentShader:LN_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const bondM=['#7cd6ff','k','a'].map(()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+const spM=new THREE.ShaderMaterial({uniforms:{uPS:U.uPS},vertexShader:SP_V,fragmentShader:SP_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const ringM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
+const atoms=[];let bonds=[],mols=[],sel=null,simT=0;
+function props(A){const sh=shells(A.Z-A.q),ks=Object.keys(sh).map(Number),nv=Math.max(...ks);A.sh=sh;A.nv=nv;A.ve=sh[nv]||0;
+    if (st.realScale) {
+        A.Rv = REAL.atomRadius[SYM[A.Z]] || REAL.atomRadius.default;
+        A.Rn = REAL.nucleusRadius(A.Z);
+    } else {
+        A.Rv=1+.4*nv; A.Rn=.3+.12*Math.cbrt(A.Z);
+    }
+}
+const blen=(a,b,fl,o)=>{
+    if (st.realScale) {
+        const key = SYM[a.Z] + '-' + SYM[b.Z];
+        return REAL.bondLength[key] || REAL.bondLength.default;
+    }
+    return (a.Rv+b.Rv)*(fl==='lattice'?.7:.62)*(1-.06*((o||1)-1));
+};
+function dispose(g){g.traverse(o=>{if(o.geometry&&o.geometry!==sphG)o.geometry.dispose();if(o.material&&o.material!==spM&&o.material!==ringM){if(o.material.map&&o.material.map!==glowT)o.material.map.dispose();o.material.dispose()}});g.clear()}
+function build(A){dispose(A.group);props(A);A.vq=A.q;
+const nm=new THREE.ShaderMaterial({uniforms:{uT:U.uT,uF:{value:.5},uH:U.uH,uM:U.uM,uK:U.uK,uC:{value:new Col(CATS[K[A.Z]][1])}},vertexShader:NUC_V,fragmentShader:NUC_F,transparent:true,depthWrite:false});
+A.nuc=new THREE.Mesh(sphG,nm);A.nuc.scale.setScalar(A.Rn*1.15);A.nuc.renderOrder=2;A.group.add(A.nuc);hadrons(A);
+A.cor=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:tg.k.clone(),transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending}));A.cor.scale.setScalar(A.Rn*4);A.group.add(A.cor);
+if(A.q){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='600 64px JetBrains Mono,monospace';x.textAlign='center';x.textBaseline='middle';x.fillStyle=A.q>0?'#ff8a7a':'#7cd6ff';x.shadowColor=x.fillStyle;x.shadowBlur=20;x.fillText(qs(A.q),64,64);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.setScalar(.9);s.position.set(0,A.Rv+.4,0);A.group.add(s)}
+A.aura=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffb84d,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));A.aura.scale.setScalar(A.Rv*2.6);A.group.add(A.aura);
+A.pick=new THREE.Mesh(new THREE.SphereGeometry(A.Rv*.8,12,10),new THREE.MeshBasicMaterial({visible:false}));A.pick.userData.atom=A;A.group.add(A.pick);A.cloud=null;A.sp=null;A.rg=null}
+
+/* Nucléons - placements */
+const HADRON_LAYOUT_CACHE=new Map();
+function getHadronLayout(N){if(HADRON_LAYOUT_CACHE.has(N))return HADRON_LAYOUT_CACHE.get(N);
+const rn0=Math.pow(.62/N,1/3),maxR0=1-rn0,minDist=rn0*1.9,minDist2=minDist*minDist,P=[];
+for(let i=0;i<N;i++){if(N===1){P.push(new V3());continue}let v;do{v=new V3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1)}while(v.lengthSq()>1);P.push(v.multiplyScalar(maxR0))}
+for(let it=0;it<10&&N>1;it++){for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=P[i],b=P[j];let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;const l2=dx*dx+dy*dy+dz*dz;if(l2>=minDist2)continue;
+if(l2<1e-12){const z=Math.random()*2-1,angle=Math.random()*Math.PI*2,r=Math.sqrt(1-z*z);dx=r*Math.cos(angle)*minDist*.5;dy=r*Math.sin(angle)*minDist*.5;dz=z*minDist*.5}else{const l=Math.sqrt(l2),f=(minDist-l)/(2*l);dx*=f;dy*=f;dz*=f}
+a.x-=dx;a.y-=dy;a.z-=dz;b.x+=dx;b.y+=dy;b.z+=dz}
+for(const v of P){const l=v.length();if(l>maxR0)v.multiplyScalar(maxR0/l)}}
+const layout=new Float32Array(N*3),invR=maxR0>0?1/maxR0:0;
+for(let i=0;i<N;i++){layout[i*3]=P[i].x*invR;layout[i*3+1]=P[i].y*invR;layout[i*3+2]=P[i].z*invR}
+HADRON_LAYOUT_CACHE.set(N,layout);return layout}
+function disposeHadrons(A){if(!A)return;const objects=[A.nucMesh,...(Array.isArray(A.hg)?A.hg:[])],disposed=new Set();
+for(const obj of objects){if(!obj||disposed.has(obj))continue;disposed.add(obj);A.group?.remove(obj);obj.geometry?.dispose();
+const ms=Array.isArray(obj.material)?obj.material:[obj.material];for(const m of ms)m?.dispose()}
+A.nucMesh=null;A.hg=[];A.npos=null;A.ur=null;A.uf=null}
+function hadrons(A){if(!A||!A.group)return;disposeHadrons(A);
+const Z=Math.max(0,Math.floor(Number(A.Z)||0));
+const massAvg=typeof MAS!=='undefined'&&MAS!=null?MAS[Z]:undefined;
+const massVal=A.massNumber??A.A??massAvg;let N=Math.round(Number(massVal));
+if(!Number.isFinite(N)||N<1)N=Math.max(1,Z*2);N=Math.min(300,Math.max(1,Z,N));
+const Rn=Math.max(Number(A.Rn)||0,1e-6),Rc=Rn*.9,rn=Rc*Math.pow(.62/N,1/3),maxR=Rc-rn;
+const layout=getHadronLayout(N);
+const rot=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random()*Math.PI*2,Math.random()*Math.PI*2,Math.random()*Math.PI*2));
+const P=[];for(let i=0;i<N;i++){const v=new V3(layout[i*3],layout[i*3+1],layout[i*3+2]).multiplyScalar(maxR).applyQuaternion(rot);P.push(v)}
+A.npos=P;A.rn=rn;A.nucleonCount=N;
+const ty=Array.from({length:N},(_,i)=>i<Z?1:0);
+for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ty[i],ty[j]]=[ty[j],ty[i]]}
+const g=new THREE.SphereGeometry(1,12,9);
+const ac=new Float32Array(N*3),cp=new Col('#ff5b4b'),cn=new Col('#4aa3ff');
+for(let i=0;i<N;i++)(ty[i]?cp:cn).toArray(ac,i*3);
+g.setAttribute('aC',new THREE.InstancedBufferAttribute(ac,3));
+const nucMaterial=new THREE.ShaderMaterial({uniforms:{uA:{value:1}},vertexShader:NU_V,fragmentShader:NU_F,transparent:true,depthTest:true,depthWrite:false});
+const im=new THREE.InstancedMesh(g,nucMaterial,N),m4=new THREE.Matrix4();
+for(let i=0;i<N;i++){m4.makeScale(rn,rn,rn);m4.setPosition(P[i]);im.setMatrixAt(i,m4)}
+im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.renderOrder=1;A.nucMesh=im;A.group.add(im);
+const qa=[],qq=[],ga=[],gg=[],edges=[[0,1],[1,2],[2,0]];
+P.forEach(v=>{const s=Math.random();for(let k=0;k<3;k++){qa.push(v.x,v.y,v.z);qq.push(k,0,s,0)}
+for(const[a,b]of edges)for(let u=0;u<10;u++)for(const w of[u,u+1]){ga.push(v.x,v.y,v.z);gg.push(a,b,s,w/10)}});
+A.ur={value:rn};A.uf={value:0};
+const qg=new THREE.BufferGeometry();qg.setAttribute('position',new THREE.Float32BufferAttribute(qa,3));qg.setAttribute('aQ',new THREE.Float32BufferAttribute(qq,4));
+const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(ga,3));lg.setAttribute('aG',new THREE.Float32BufferAttribute(gg,4));
+const pb=new THREE.Sphere(new V3(0,0,0),Rc+rn*2);qg.boundingSphere=pb.clone();lg.boundingSphere=pb.clone();
+const bl={transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending};
+const qp=new THREE.Points(qg,new THREE.ShaderMaterial({uniforms:{uT:U.uT,uPS:U.uPS,uR:A.ur,uF:A.uf},vertexShader:QK_V,fragmentShader:PT_F,...bl}));
+const ln=new THREE.LineSegments(lg,new THREE.ShaderMaterial({uniforms:{uT:U.uT,uR:A.ur,uF:A.uf},vertexShader:GL_V,fragmentShader:GL_F,...bl}));
+A.hg=[qp,ln];A.hg.forEach(o=>{o.visible=false;o.renderOrder=3;A.group.add(o)})}
+/* couches électroniques */
+function ringsOf(A,n,R){const e=A.sh[n],k=e>8?2:1,hs=s=>{const x=Math.sin((A.Z*13+n*7+s)*12.9898)*43758.5453;return x-Math.floor(x)};
+for(let r=0;r<k;r++){const d=new V3(hs(r*3)-.5,hs(r*3+1)-.5,hs(r*3+2)-.5).normalize(),[u,v]=perp(d),q=[];
+for(let i=0;i<=96;i++){const t=i/96*TAU;q.push(...u.clone().multiplyScalar(Math.cos(t)*R).addScaledVector(v,Math.sin(t)*R*.8).toArray())}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));const l=new THREE.Line(g,ringM);l.frustumCulled=false;A.rg.add(l);
+const c=Math.ceil(e/k);for(let i=0;i<c&&A.spk.length<400;i++)A.spk.push({c:new V3(),u,v,r:R,w:1.3/Math.pow(n,.6)*(r?-1:1),ph:i/c*TAU+r})}}
+function perp(d){const u=new V3().crossVectors(d,Math.abs(d.y)<.9?new V3(0,1,0):new V3(1,0,0)).normalize();return[u,new V3().crossVectors(d,u)]}
+function cloud(A){if(A.cloud){A.group.remove(A.cloud);A.cloud.geometry.dispose();A.cloud.material.dispose()}if(A.sp){A.group.remove(A.sp);A.sp.geometry.dispose()}if(A.rg){A.group.remove(A.rg);A.rg.children.forEach(o=>o.geometry.dispose())}A.rg=new THREE.Group();A.group.add(A.rg);A.spk=[];
+const p=[],s=[],w=[],add=(v,k)=>{p.push(v.x,v.y,v.z);s.push(Math.random(),Math.random(),Math.random(),Math.random());w.push(k)};
+for(const n in A.sh)if(+n<A.nv){const R=A.Rn+.25+Math.max(0,(.55*A.Rv-A.Rn-.25))*(n-1)/Math.max(A.nv-1,1),c=Math.min(50,16+A.sh[n]*2);
+for(let i=0;i<c;i++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(R*(.94+Math.random()*.12));add(v,0)}ringsOf(A,+n,R)}
+const lobes=[];A.bonds.forEach(b=>{const o=b.a===A?b.b:b.a;lobes.push({d:o.home.clone().sub(A.home).normalize(),b:true,L:blen(A,o,b.fl,b.order)/2,n:110+60*b.order})});
+(A.lpDirs||[]).forEach(d=>lobes.push({d,b:false,n:80}));
+if(!lobes.length){for(let i=0;i<300;i++)add(new V3(gs(),gs(),gs()).normalize().multiplyScalar(A.Rv*(.88+Math.random()*.2)),1);
+const m=Math.max(1,A.ve);for(let i=0;i<m;i++){const[u,v]=perp(new V3(gs(),gs(),gs()).normalize());A.spk.push({c:new V3(),u,v,r:A.Rv*.95,w:.9+Math.random()*.6,ph:Math.random()*TAU})}}
+else lobes.forEach(l=>{const[u,v]=perp(l.d);for(let i=0;i<l.n;i++){let q;if(l.b){const t=.25+Math.random()*.8,sg=(.1+.3*Math.sin(Math.min(t,1)*Math.PI/1.1)),a=gs()*sg,b2=gs()*sg;q=l.d.clone().multiplyScalar(t*l.L).addScaledVector(u,a).addScaledVector(v,b2)}
+else q=l.d.clone().multiplyScalar(A.Rv*.7).add(new V3(gs(),gs(),gs()).multiplyScalar(A.Rv*.28));add(q,1)}
+if(!l.b)for(let k=0;k<2;k++)A.spk.push({c:l.d.clone().multiplyScalar(A.Rv*.7),u,v,r:A.Rv*.17,w:2+Math.random(),ph:Math.random()*TAU})});
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(s,4));g.setAttribute('aW',new THREE.Float32BufferAttribute(w,1));
+A.cloud=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{uT:U.uT,uPS:U.uPS,uA:U.uA,uB:U.uB},vertexShader:AT_V,fragmentShader:PT_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));A.cloud.frustumCulled=false;A.group.add(A.cloud);
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)*3),3));sg.setAttribute('aW',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)),1));
+A.sp=new THREE.Points(sg,spM);A.sp.frustumCulled=false;A.group.add(A.sp);A.sp.geometry.setDrawRange(0,A.spk.length)}
+function createAtom(Z){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],radical:0,free:false,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
+/* VSEPR */
+const nz=a=>new V3(...a).normalize();
+const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]};
+function slots(n,lp){const ds=DIRS[Math.min(6,Math.max(2,n))].map(nz),all=ds.map((_,i)=>i);if(lp<=0)return{ds,lpI:[],chI:all};let best=null;
+const cb=(st,cur)=>{if(cur.length===lp){let s=0;for(let i=0;i<lp;i++)for(let j=i+1;j<lp;j++)s+=ds[cur[i]].dot(ds[cur[j]]);if(!best||s<best.s)best={s,cur:cur.slice()};return}for(let i=st;i<ds.length;i++){cur.push(i);cb(i+1,cur);cur.pop()}};
+cb(0,[]);const lpI=best?best.cur:[0];return{ds,lpI,chI:all.filter(i=>!lpI.includes(i))}}
+function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
+const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
+while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
+let lp=a.q>0?0:Math.max(0,Math.floor((a.ve-cov)/2));lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):6-a.bonds.length);
+const{ds,lpI,chI}=slots(a.bonds.length+lp,lp);let av=chI.slice();
+if(pd){let k=0,bd=-9;av.forEach((si,j)=>{const t=ds[si].dot(pd);if(t>bd){bd=t;k=j}});const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],pd);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
+a.lpDirs=lpI.map(i=>ds[i]);
+a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(seen.has(o))return;const d=(av.length?ds[av.shift()]:new V3(gs(),gs(),gs())).clone().normalize();o.local=a.local.clone().addScaledVector(d,blen(a,o,b.fl,b.order));seen.add(o);q.push([o,d.clone().negate()])})}
+const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
+
+/* ============================================================
+   NAVIGATION & RESOLVE
+   ============================================================ */
+let tw=null;
+let follow=null;
+function fly(camPos, targetPos, dur){
+  tw={t:0,dur,
+      fp:camera.position.clone(), ft:ctl.target.clone(),
+      tp:camPos.clone(),         tt:targetPos.clone()};
+}
+function focusOn(A, off, dist){
+  const c=A.pos.clone().add(off||new V3());
+  let dir=camera.position.clone().sub(c);
+  if(dir.length()<1e-4)dir.set(0,.3,1);
+  dir.normalize();
+  fly(c.clone().add(dir.multiplyScalar(dist||A.Rv*2.6)), c, 1.3);
+}
+
+function resolve(quiet){
+    const res=solve(atoms);
+    atoms.forEach(A=>{if(A.vq!==A.q)build(A);props(A)});
+    mols=res.mols;mols.forEach(layout);
+    const done=[];mols.forEach(m=>{m.R=Math.max(...m.members.map(a=>a.local.length()+a.Rv));let c=new V3();
+    for(let t=0;t<900;t++){c=new V3(Math.cos(t*2.4)*t*.3,0,Math.sin(t*2.4)*t*.3*.75);if(done.every(d=>Math.hypot(d.c.x-c.x,d.c.z-c.z)>=d.R+m.R+.8))break}
+    done.push({c,R:m.R});m.members.forEach(a=>a.home.copy(c).add(a.local))});
+    for(let it=0;it<8;it++)for(let i=0;i<atoms.length;i++)for(let j=i+1;j<atoms.length;j++){const a=atoms[i],b=atoms[j];if(a.bonds.some(x=>x.a===b||x.b===b))continue;const mn=a.Rn+b.Rn+1,d=b.home.clone().sub(a.home),l=d.length()||1e-4;
+    if(l<mn){d.normalize().multiplyScalar((mn-l)/2);a.home.sub(d);b.home.add(d)}}
+    atoms.forEach(A=>{if(!A.placed){A.pos.copy(A.home).add(new V3(gs(),gs(),gs()).multiplyScalar(6));A.placed=true}cloud(A)});
+    bonds.forEach(B=>{scene.remove(B.g);scene.remove(B.lens);scene.remove(B.pts);B.pts.geometry.dispose()});
+    bonds=res.bonds.map(b=>{const g=new THREE.Group(),mt=b.fl==='lattice'||b.fl==='ionic'?bondM[0]:b.fl==='polar'?bondM[1]:bondM[2],cy=[];
+    for(let i=0;i<b.order;i++){const c=new THREE.Mesh(cylG,mt);c.position.x=(i-(b.order-1)/2)*.13;g.add(c);cy.push(c)}scene.add(g);
+    const lens=new THREE.Mesh(lensG,lensM);lens.frustumCulled=false;lens.scale.setScalar(.9+.2*b.order);scene.add(lens);
+    const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6*b.order),3));pg.setAttribute('aW',new THREE.Float32BufferAttribute(new Float32Array(2*b.order),1));
+    const pp=new THREE.Points(pg,spM);pp.frustumCulled=false;scene.add(pp);return{b,g,cy,lens,pts:pp,ph:Math.random()*TAU}});
+    let ext=6;atoms.forEach(A=>ext=Math.max(ext,A.home.length()+A.Rv));
+    const D=Math.max(15,ext*2.4+6);
+    const cd0=camera.position.distanceTo(ctl.target);
+    if(cd0>7 && cd0<D && !follow){
+      const dir=camera.position.clone().sub(ctl.target).normalize();
+      const camPos=ctl.target.clone().add(dir.multiplyScalar(D));
+      fly(camPos, ctl.target.clone(), 1.4);
+    }
+    ui();report(res,quiet);if(!quiet)saveMolecules();
+}
+
+function report(res,quiet){const bar=$('mol');if(!mols.length){bar.textContent='—';return}
+bar.innerHTML=mols.map(m=>{const t=m.types.some(x=>x==='lattice'||x==='ionic')?'ionique':m.types.includes('polar')?'covalente polaire':m.types.length?'covalente':'monoatomique';return'<div>'+m.formula+' · '+t+(m.unstable?' ⚠':'')+'</div>'}).join('');
+if(quiet)return;
+if(res.tr)toast('⇄ Transfert d\'électrons : liaison ionique','ok');
+mols.forEach(m=>{if(m.members.length>1&&!m.unstable)toast('✓ '+m.formula+' assemblée','ok');else if(m.unstable&&m.members.length>1)toast('⚠ '+m.formula+' : valence non saturée','warn')});
+if(atoms.filter(a=>isM(a.Z)&&!a.q).length>1)toast('· Liaison métallique non modélisée','warn')}
+
+function ui(){const L=$('chL');L.innerHTML='';if(!atoms.length){L.innerHTML='<div id="empty">Chambre vide.<br>Cliquez un élément du tableau<br>pour injecter un atome.</div>';return}
+atoms.forEach(A=>{const al=ions(A.Z),r=document.createElement('div');r.className='row'+(sel===A?' sel':'');const ok=t=>t===0||al.includes(t);
+r.innerHTML='<div class="cs" style="color:'+CATS[K[A.Z]][1]+'">'+SYM[A.Z]+'</div><div class="cm"><b>'+NAM[A.Z]+'</b><br>e⁻ '+(A.Z-A.q)+' · val '+A.ve+' · q '+qs(A.q)+'</div><div><button class="qb" data-a="m" '+(ok(A.q-1)?'':'disabled')+'>−</button><button class="qb" data-a="p" '+(ok(A.q+1)?'':'disabled')+'>+</button><button class="qb" data-a="x">×</button></div>';
+r.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a){select(A);return}if(a==='x'){remove(A);return}const t=A.q+(a==='p'?1:-1);if(!ok(t))return;A.q=t;A.userQ=true;A.autoQ=false;resolve();select(A)};r.ondblclick=()=>focusOn(A);L.appendChild(r)})}
+
+function deselect(){
+  sel=null;follow=null;$('bLock').classList.remove('on');
+  $('molPanel').style.display='none';
+  $('iS').textContent='—';$('iN').textContent='Sélectionnez un atome';$('iC').textContent='—';$('iC').style.color='';
+  ['iZ','iM','iP','iNn','iE','iV','iEN','iB','iL','iCf'].forEach(k=>$(k).textContent='—');
+  $('iQ').textContent='0';$('iDesc').textContent='—';ui();
+}
+
+function select(A){sel=A;
+  if(A && follow)follow={A,off:new V3(),lastPos:A.pos.clone()};
+  else if(!A){deselect();return}
+  const Nn=Math.max(0,Math.round(MAS[A.Z])-A.Z);props(A);
+  
+  const mol = mols.find(m => m.members.includes(A));
+  if (mol && mol.members.length > 1) {
+      $('molPanel').style.display = 'block';
+      $('iMolF').textContent = mol.formula;
+      $('iMolN').textContent = "🔍 Recherche…";
+      $('iMolD').textContent = "";
+      
+      fetchMolInfo(mol.formula).then(info => {
+          if (sel === A && mols.includes(mol)) {
+              if (info.name) {
+                  $('iMolN').textContent = info.name;
+                  $('iMolD').textContent = info.desc || "Aucune description disponible.";
+              } else {
+                  $('iMolN').textContent = "Molécule non répertoriée";
+                  $('iMolD').textContent = "Cette combinaison est absente des bases de données publiques.";
+              }
+          }
+      });
+  } else {
+      $('molPanel').style.display = 'none';
+  }
+
+  $('iS').textContent=SYM[A.Z]+(A.q?qs(A.q):'');$('iN').textContent=NAM[A.Z].toUpperCase();$('iC').textContent=CATS[K[A.Z]][0];$('iC').style.color=CATS[K[A.Z]][1];
+  $('iZ').textContent=A.Z;$('iM').textContent=MAS[A.Z];$('iP').textContent=A.Z;$('iNn').textContent=Nn;$('iE').textContent=A.Z-A.q;$('iQ').textContent=qs(A.q);$('iV').textContent=A.nv+' · '+A.ve+' e⁻';$('iEN').textContent=ENS[A.Z]||'—';
+  $('iB').textContent=bpn(A.Z,Math.max(1,Math.round(MAS[A.Z]))).toFixed(2)+' MeV';$('iL').textContent=A.q?'ion '+Math.abs(A.q):(cap(A.Z)||'0');$('iCf').textContent=econf(A.Z-A.q);
+  $('iDesc').textContent=DESC[A.Z]||'—';
+  ui()}
+
+function remove(A){dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMolecules();}
+addFn=z=>{if(atoms.length>=100){toast('⚠ Chambre pleine (100 max)','err');return}const A=createAtom(z);resolve();select(A)};
+$('bClear').onclick=()=>{while(atoms.length)remove(atoms[0]);follow=null;$('bLock').classList.remove('on');localStorage.removeItem('atomos_molecules');toast('Chambre vidée')};
+
+/* ===== sélection 3D ===== */
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
+let downPos=null,downBtn=0,downT=0;
+canvas.addEventListener('pointerdown',e=>{downPos={x:e.clientX,y:e.clientY};downBtn=e.button;downT=performance.now()});
+canvas.addEventListener('pointerup',e=>{
+  if(!downPos||downBtn!==0){downPos=null;return}
+  const dx=e.clientX-downPos.x,dy=e.clientY-downPos.y,dt=performance.now()-downT;
+  downPos=null;
+  if(dx*dx+dy*dy>36 || dt>600)return;
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));
+  ray.setFromCamera(nd,camera);
+  const h=ray.intersectObjects(atoms.map(a=>a.pick),false);
+  if(h.length)select(h[0].object.userData.atom);
+});
+canvas.addEventListener('dblclick',e=>{
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));
+  ray.setFromCamera(nd,camera);
+  const hn=ray.intersectObjects(atoms.map(a=>a.nucMesh).filter(m=>m&&camera.position.distanceTo(m.parent.position)<8),false);
+  if(hn.length){
+    const A=atoms.find(a=>a.nucMesh===hn[0].object);
+    const off=A.npos[hn[0].instanceId].clone();
+    const c=A.pos.clone().add(off);
+    let dir=camera.position.clone().sub(c);if(dir.length()<1e-4)dir.set(0,.3,1);dir.normalize();
+    select(A);
+    fly(c.clone().add(dir.multiplyScalar(A.rn*7)), c, 1.3);
+    follow={A,off,lastPos:c};
+    $('bLock').classList.add('on');
+    toast('🔒 Zoom quarks — mode suivi actif (L pour libérer)','ok');
+    return;
+  }
+  const h=ray.intersectObjects(atoms.map(a=>a.pick),false);
+  if(h.length){const A=h[0].object.userData.atom;select(A);focusOn(A);return}
+  $('bReset').click();
+});
+
+/* ===== spectre / contrôles ===== */
+function spec(k){st.spec=k;const s=SPEC[k];for(const x in tg)tg[x].set(s[x]);document.documentElement.style.setProperty('--ac',s.css);document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
+ringM.color.set(s.b);bondM[0].color.set('#7cd6ff');bondM[1].color.set(s.k);bondM[2].color.set(s.a);atoms.forEach(A=>A.cor&&A.cor.material.color.set(s.k))}
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>spec(b.dataset.s));spec('gold');for(const x in tg)U['u'+x.toUpperCase()].value.copy(tg[x]);
+const setPlay=p=>{st.play=p;$('bPlay').textContent=p?'❚❚':'▶'};$('bPlay').onclick=()=>setPlay(!st.play);
+$('bDrift').onclick=()=>{st.drift=!st.drift;$('bDrift').classList.toggle('on',st.drift)};$('bDrift').classList.toggle('on',st.drift);
+
+/* ===== BOUTON ÉCHELLE RÉELLE ===== */
+$('bReal').onclick = () => {
+    st.realScale = !st.realScale;
+    $('bReal').classList.toggle('on', st.realScale);
+    atoms.forEach(A => build(A));
+    resolve();
+    toast(st.realScale ? 'Échelle réelle activée (distances en Å)' : 'Échelle spectacle restaurée', 'ok');
+};
+
+$('bReset').onclick=()=>{
+  follow=null;$('bLock').classList.remove('on');
+  const center=new V3();let ext=10;
+  if(atoms.length){
+    atoms.forEach(A=>center.add(A.home));
+    center.divideScalar(atoms.length);
+    atoms.forEach(A=>ext=Math.max(ext,A.home.clone().sub(center).length()+A.Rv*2.5));
+  }
+  const dist=ext*2.2+8;
+  const dir=new V3(.3,.45,1).normalize();
+  fly(center.clone().add(dir.multiplyScalar(dist)), center, 1.4);
+};
+$('bShot').onclick=()=>{composer.render();canvas.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='AUREOLE-chambre.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)});$('flash').classList.remove('snap');void $('flash').offsetWidth;$('flash').classList.add('snap')};
+
+$('bLock').onclick=()=>{
+  if(follow){follow=null;$('bLock').classList.remove('on');toast('Caméra libre')}
+  else if(sel){follow={A:sel,off:new V3(),lastPos:sel.pos.clone()};$('bLock').classList.add('on');toast('🔒 Suivi : '+SYM[sel.Z],'ok')}
+};
+
+const pressKeys=new Set();
+addEventListener('keydown',e=>{
+  if(['INPUT','BUTTON','TEXTAREA'].includes(e.target.tagName))return;
+  const c=e.code,mod=e.shiftKey||e.ctrlKey||e.metaKey||e.altKey;
+  if(c==='KeyS'&&mod){e.preventDefault();$('bShot').click();return}
+  if(c==='KeyD'&&mod){e.preventDefault();$('bDrift').click();return}
+  if(c.startsWith('Arrow')||c==='KeyW'||c==='KeyA'||c==='KeyS'||c==='KeyD'){e.preventDefault();pressKeys.add(c);return}
+  if(c==='Space'){e.preventDefault();setPlay(!st.play)}
+  else if(c==='KeyV')$('bClear').click();
+  else if(c==='KeyT')$('ptTg').click();
+  else if(c==='KeyL')$('bLock').click();
+  else if(c==='KeyF'&&sel)focusOn(sel);
+  else if(c==='KeyR')$('bReal').click();
+  else if(c==='Digit0')$('bReset').click();
+  else if(c==='Digit1')spec('gold');
+  else if(c==='Digit2')spec('ice');
+  else if(c==='Digit3')spec('red');
+});
+addEventListener('keyup',e=>pressKeys.delete(e.code));
+
+const T1=new V3(),T2=new V3(),UP=new V3(0,1,0);let last=performance.now(),fr=0;
+const sst=THREE.MathUtils.smoothstep;
+const fwd=new V3(),rightV=new V3(),upV=new V3();
+function lod(cd){atoms.forEach(A=>{if(!A.uf)return;const dd=camera.position.distanceTo(A.pos),q=1-sst(dd,1.5,4);A.uf.value=q;A.hg.forEach(o=>o.visible=q>.01);A.nuc.material.uniforms.uF.value=.5*sst(dd,.6,3.5);const m=A.nucMesh.material,a=.3+.7*sst(dd,.7,2.5);m.uniforms.uA.value=a;m.depthWrite=a>.9});
+$('scale').textContent=(cd>6?'ÉCHELLE · ATOME / MOLÉCULE':cd>1.6?'ÉCHELLE · COUCHES ÉLECTRONIQUES':cd>.5?'ÉCHELLE · NOYAU · p⁺ & n⁰':cd>.18?'ÉCHELLE · NUCLÉON · QUARKS u d':'ÉCHELLE · QUARKS & GLUONS · QCD')+' · ×'+Math.max(1,Math.round(16/cd)).toLocaleString('fr-FR')
+}
+
+function applyKeyPan(cd,dt){
+  if(!pressKeys.size)return;
+  const speed=cd*0.9*dt;
+  camera.getWorldDirection(fwd);
+  rightV.crossVectors(fwd,camera.up).normalize();
+  upV.crossVectors(rightV,fwd).normalize();
+  const mv=new V3();
+  if(pressKeys.has('ArrowUp')||pressKeys.has('KeyW'))mv.add(upV);
+  if(pressKeys.has('ArrowDown')||pressKeys.has('KeyS'))mv.addScaledVector(upV,-1);
+  if(pressKeys.has('ArrowLeft')||pressKeys.has('KeyA'))mv.addScaledVector(rightV,-1);
+  if(pressKeys.has('ArrowRight')||pressKeys.has('KeyD'))mv.add(rightV);
+  if(mv.lengthSq()>0){mv.normalize().multiplyScalar(speed);ctl.target.add(mv);camera.position.add(mv);}
+}
+
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;if(st.play)simT+=dt;U.uT.value=simT;grade.uniforms.uT.value=simT;
+const ck=1-Math.exp(-dt*3);for(const x in tg)U['u'+x.toUpperCase()].value.lerp(tg[x],ck);
+atoms.forEach(A=>{A.pos.lerp(A.home,1-Math.exp(-3*dt));A.group.position.copy(A.pos);
+if(A.sp){const a=A.sp.geometry.attributes.position;A.spk.forEach((s,i)=>{
+    const speed = st.realScale ? REAL.electronOrbitSpeed : s.w;
+    const t=simT*speed+s.ph;
+    T1.copy(s.c).addScaledVector(s.u,Math.cos(t)*s.r).addScaledVector(s.v,Math.sin(t)*s.r*.8);
+    a.setXYZ(i,T1.x,T1.y,T1.z)});
+    a.needsUpdate=true}
+A.aura.material.opacity=(A.radical>0||A.free)?.1+.05*Math.sin(simT*3):0});
+bonds.forEach(B=>{const a=B.b.a.pos,b=B.b.b.pos;T1.addVectors(a,b).multiplyScalar(.5);T2.subVectors(b,a);const len=T2.length();T2.normalize();
+B.g.position.copy(T1);B.g.quaternion.setFromUnitVectors(UP,T2);B.cy.forEach(c=>c.scale.y=len*.9);B.lens.position.copy(T1);B.lens.scale.setScalar((.9+.2*B.b.order)*(.88+.12*Math.sin(simT*2.2+B.ph)));
+const p=B.pts.geometry.attributes.position,n=2*B.b.order;for(let k=0;k<n;k++){const t=simT*2.2+B.ph+k*TAU/n,s=Math.sin(t)*.28*len;p.setXYZ(k,T1.x+T2.x*s+Math.sin(t*3+k)*.08,T1.y+T2.y*s+Math.cos(t*2.4+k)*.08,T1.z+T2.z*s+Math.sin(t*1.8)*.08)}p.needsUpdate=true});
+bondM.forEach(m=>m.opacity=.24+.07*Math.sin(simT*3));
+
+if(follow && follow.A){
+  const fpPos=follow.A.pos.clone().add(follow.off);
+  if(follow.lastPos){
+    T1.copy(fpPos).sub(follow.lastPos);
+    if(T1.lengthSq()>1e-10){
+      ctl.target.add(T1);camera.position.add(T1);
+    }
+  }
+  follow.lastPos=fpPos.clone();
+}
+
+if(tw){tw.t+=dt;const e=tw.t>=tw.dur?1:(tw.t<.5?4*tw.t*tw.t*tw.t:1-Math.pow(-2*tw.t+2,3)/2);
+camera.position.lerpVectors(tw.fp,tw.tp,e);ctl.target.lerpVectors(tw.ft,tw.tt,e);
+if(tw.t>=tw.dur)tw=null}
+
+const cdNow=camera.position.distanceTo(ctl.target);
+applyKeyPan(cdNow,dt);
+
+const cd=camera.position.distanceTo(ctl.target);
+// Adapte dynamiquement les plans de coupe : near suit le zoom, far reste au plus près
+// pour garder un ratio near/far raisonnable (~4000) et éviter le z-fighting en zoom extrême.
+camera.near = Math.max(0.0000001, Math.min(cd * 0.01, 10));
+camera.far = Math.max(120, Math.min(cd * 40, 3000));
+camera.updateProjectionMatrix();
+ctl.autoRotate=st.drift&&st.play&&cd>3;
+ctl.update();
+lod(cd);composer.render();
+if(++fr===2){$('veil').classList.add('gone');document.body.classList.add('ready')}}
+
+// INITIALISATION
+resolve(); 
+loadMolecules(); 
+requestAnimationFrame(frame);
+toast("Navigation libre · glisser = tourner · clic droit = déplacer · molette = zoomer vers le curseur",'ok');
+setTimeout(()=>toast("Double-clic atome = centrer · double-clic noyau = zoom quarks · R = échelle réelle",'ok'),4200);
+}catch(err){console.error(err);$('vs').textContent='Échec : '+(err&&err.message||'ressources')+' — WebGL2 et réseau requis.'}})();
+</script></body></html>
