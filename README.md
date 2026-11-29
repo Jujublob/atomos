@@ -18,11 +18,13 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   valences non saturées (⚠)
 - **Géométrie VSEPR** des molécules assemblées
 - **Gabarits de molécules réelles** : quand la chambre contient C₈N₈O₁₆
-  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène) ou S₈ (octasoufre),
-  la connectivité et la géométrie vraies sont utilisées — cube rigide à angles
-  C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120° pour le benzène,
-  couronne plissée pour le S₈. Le gabarit s'applique même si des atomes
-  supplémentaires (inertes) sont présents dans la chambre
+  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène), S₈ (octasoufre) ou C₆₀
+  (fullerène), la connectivité et la géométrie vraies sont utilisées — cube
+  rigide à angles C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120°
+  pour le benzène, couronne plissée pour le S₈, icosaèdre tronqué (12
+  pentagones + 20 hexagones, généré mathématiquement) pour le C₆₀. Le gabarit
+  s'applique même si des atomes supplémentaires (inertes) sont présents
+- **Chambre illimitée** : plus de limite d'atomes
 - **Éjection au lieu de suppression** : un composé homoatomique impossible
   (au-delà de HOMO_MAX) éjecte l'atome excédentaire hors de la molécule
   au lieu de le supprimer
