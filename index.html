@@ -287,9 +287,30 @@ const po=z=>ions(z).filter(q=>q>0).sort((x,y)=>x-y),mq=ms.map(a=>po(a.Z)[0]),nq=
 for(let g=0;S<T&&g<30;g++){let d=false;for(let i=0;i<ms.length&&!d;i++){const o=po(ms[i].Z),n=o.indexOf(mq[i])+1;if(n<o.length&&S-mq[i]+o[n]<=T){S+=o[n]-mq[i];mq[i]=o[n];d=true}}if(!d)break}
 if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,i)=>{a.q=-nq[i];a.autoQ=true});return true}
 
+/* ============================================================
+   GABARITS DE MOLÉCULES RÉELLES (connectivité + géométrie vraies)
+   ============================================================ */
+const MOL_TPL=[
+{name:'Octanitrocubane',f:{6:8,7:8,8:16},geo:'cube',desc:'Explosif le plus puissant théorique : cube C₈ contraint (angles C–C–C de 90°) portant 8 groupes nitro.'},
+{name:'Cubane',f:{6:8,1:8},geo:'cube',desc:'Hydrocarbure en cube rigide, très tendu : chaque carbone angle à 90° au lieu de 109,5°.'},
+{name:'Benzène',f:{6:6,1:6},geo:'ring6',desc:'Cycle hexagonal aromatique, base de la chimie organique.'}];
+function tplMatch(at){const c={};at.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const ks=Object.keys(c);outer:for(const t of MOL_TPL){const tk=Object.keys(t.f);if(tk.length!==ks.length)continue;for(const z of tk)if(c[z]!==t.f[z])continue outer;return t}return null}
+function tplEdges(at,t,mg){const fl=(x,y)=>{const d=Math.abs(ENS[x]-ENS[y]);return d>=1.7?'ionic':d>.4?'polar':'covalent'};const link=(a,b,o)=>{const e={a,b,order:o,fl:fl(a.Z,b.Z)};a.bonds.push(e);b.bonds.push(e);mg.push(e)};
+const by={};at.forEach(a=>(by[a.Z]=by[a.Z]||[]).push(a));const C=by[6],H=by[1]||[],N=by[7]||[],O=by[8]||[];
+if(t.geo==='cube'){for(let i=0;i<8;i++)for(let k=0;k<3;k++){const j=i^(1<<k);if(j>i)link(C[i],C[j],1)}
+if(N.length){C.forEach((c,i)=>{link(c,N[i],1);link(N[i],O[2*i],2);link(N[i],O[2*i+1],1)})}
+else C.forEach((c,i)=>link(c,H[i],1))}
+else if(t.geo==='ring6'){C.forEach((c,i)=>{link(c,C[(i+1)%6],i%2===0?2:1);if(H[i])link(c,H[i],1)})}}
 function solve(at){
     at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
-    const tr=autoIon(at),mg=[],ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
+    const tr=autoIon(at),mg=[],tp=tplMatch(at);
+    if(tp){tplEdges(at,tp,mg);const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{par[f(at.indexOf(b.a))]=f(at.indexOf(b.b))});
+    const mols=[{members:at,formula:'',types:[...new Set(mg.map(b=>b.fl))],unstable:false,tplName:tp.name,tplGeo:tp.geo,tplDesc:tp.desc}];
+    const c={};at.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const hc=c[6]!==undefined;
+    const zs=Object.keys(c).map(Number).sort((a,b)=>hc?(a===6?-1:b===6?1:a===1?-1:b===1?1:SYM[a].localeCompare(SYM[b])):SYM[a].localeCompare(SYM[b]));
+    mols[0].formula=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');
+    return{bonds:mg,mols,tr}}
+    const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
     ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
@@ -626,7 +647,21 @@ const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,
 function slots(n,lp){const ds=DIRS[Math.min(6,Math.max(2,n))].map(nz),all=ds.map((_,i)=>i);if(lp<=0)return{ds,lpI:[],chI:all};let best=null;
 const cb=(st,cur)=>{if(cur.length===lp){let s=0;for(let i=0;i<lp;i++)for(let j=i+1;j<lp;j++)s+=ds[cur[i]].dot(ds[cur[j]]);if(!best||s<best.s)best={s,cur:cur.slice()};return}for(let i=st;i<ds.length;i++){cur.push(i);cb(i+1,cur);cur.pop()}};
 cb(0,[]);const lpI=best?best.cur:[0];return{ds,lpI,chI:all.filter(i=>!lpI.includes(i))}}
+function layoutCube(m){const C=m.members.filter(a=>a.Z===6),H=m.members.filter(a=>a.Z===1),N=m.members.filter(a=>a.Z===7),O=m.members.filter(a=>a.Z===8);
+const h=blen(C[0],C[1],'covalent',1)/2;C.forEach((c,i)=>{c.local=new V3(i&4?h:-h,i&2?h:-h,i&1?h:-h);c.cubeIdx=i;c.lpDirs=[]});
+H.forEach((a,i)=>a.lpDirs=[]);N.forEach(a=>a.lpDirs=[]);O.forEach(a=>a.lpDirs=[]);
+C.forEach((c,i)=>{const vd=new V3(i&4?1:-1,i&2?1:-1,i&1?1:-1).normalize();
+(c.bonds||[]).forEach(b=>{const o=b.a===c?b.b:b.a;if(o.Z===7)o.local=vd.clone().multiplyScalar(h+blen(c,o,b.fl,1));else if(o.Z===1)o.local=vd.clone().multiplyScalar(h+blen(c,o,b.fl,1))})});
+N.forEach((n,k)=>{const bn=n.bonds.find(b=>(b.a===n?b.b:b.a).Z===6),c=bn.a===n?bn.b:bn.a;const axis=c.local.clone().sub(n.local).normalize();
+const[u]=perp(axis);const os=n.bonds.filter(b=>(b.a===n?b.b:b.a).Z===8);if(!os.length)return;
+const dNO=blen(n,os[0].a===n?os[0].b:os[0].a,'covalent',1);
+os.forEach((b,j)=>{const o=b.a===n?b.b:b.a;o.local=n.local.clone().addScaledVector(axis,-.5*dNO).addScaledVector(j?u.clone().negate():u,.866*dNO)})})}
+function layoutRing6(m){const C=m.members.filter(a=>a.Z===6),H=m.members.filter(a=>a.Z===1);
+const s=blen(C[0],C[1],'covalent',1);C.forEach((c,i)=>{const th=i*TAU/6;c.local=new V3(Math.cos(th)*s,Math.sin(th)*s,0);c.lpDirs=[]});
+H.forEach((h2,i)=>{if(!C[i])return;const th=i*TAU/6;h2.local=new V3(Math.cos(th)*(s+blen(C[i],h2,'covalent',1)),Math.sin(th)*(s+blen(C[i],h2,'covalent',1)),0);h2.lpDirs=[]})}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
+if(m.tplGeo==='cube')return layoutCube(m);
+if(m.tplGeo==='ring6')return layoutRing6(m);
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
 while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
 let lp=a.q>0?0:Math.max(0,Math.floor((a.ve-cov)/2));lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):6-a.bonds.length);
@@ -710,6 +745,10 @@ function select(A){sel=A;
   if (mol && mol.members.length > 1) {
       $('molPanel').style.display = 'block';
       $('iMolF').textContent = mol.formula;
+      if(mol.tplName){
+          $('iMolN').textContent = mol.tplName;
+          $('iMolD').textContent = mol.tplDesc || "";
+      }else{
       $('iMolN').textContent = "🔍 Recherche…";
       $('iMolD').textContent = "";
       
@@ -724,6 +763,7 @@ function select(A){sel=A;
               }
           }
       });
+      }
   } else {
       $('molPanel').style.display = 'none';
   }
