@@ -26,15 +26,14 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   **métalliques** (alliages type NaK), transfert d'électrons, électrons libres,
   valences non saturées (⚠)
 - **Géométrie VSEPR** des molécules assemblées
-- **Gabarits de molécules réelles** : quand la chambre contient C₈N₈O₁₆
-  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène), S₈ (octasoufre), C₆₀
-  (fullerène) ou une nappe hexagonale C₆ₛ²H₆ₛ (coronène, circumcoronène…),
-  la connectivité et la géométrie vraies sont utilisées — cube rigide à angles
-  C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120° pour le benzène,
-  couronne plissée pour le S₈, icosaèdre tronqué (12 pentagones + 20 hexagones)
-  pour le C₆₀, nappe planaire aromatique (Kekulé) pour les PAH. Géométries
-  générées mathématiquement. Le gabarit s'applique si la composition de la
-  chambre est exacte, éventuellement complétée d'atomes inertes (gaz nobles)
+- **Moteur d'énergie v2 sans gabarit** : AUCUNE molécule n'est encodée — le
+  moteur `greedyE` construit la connectivité pour n'importe quelle composition
+  par sélection gloutonne par catégories (0 fusion de composants, 1 hétéro
+  intra, 2 homo intra, 3 upgrades π légères période 2, 4 H de remplissage,
+  5 ponts σ lourds pénalisés, 6 upgrades π lourdes, 7 protonation, 12 ponts
+  légers de cycles tendus), avec budget de saturation Wt = (Σcap − nH)/2 et
+  plafond d'ordre 3. Benzène, S₈, cubane, octanitrocubane, coronène, C₆₀,
+  caféine… se forment automatiquement, sans aucune table par molécule
 - **Hypervalence calculée** (octet expansé, période ≥ 3, ligands χ ≥ 3,1 :
   F, O, Cl) : l'antimoine forme SbF₅ et l'hexafluoroantimonate SbF₆⁻ (charge
   formelle FC = ve − 2·dp − liaisons), comme SF₆, PF₅/PF₆⁻, SiF₆²⁻, IF₇,
@@ -92,13 +91,18 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   préexistantes exige T ≥ T_act ≈ 1,55 × énergie de liaison (H₂+O₂ reste
   inertes à 298 K, brûle à 1000 K) ; à l'inverse, dissociation thermique au-
   delà de 6 × T_act, réseaux ioniques fondus au-delà de 20 000 K
-- **Géométrie 3D universelle** : relaxation par ressorts de liaison +
-  répulsion stérique pour toute molécule, même hors gabarits
+- **Géométrie 3D universelle** : VSEPR (domaines électroniques, doublets
+  non liants) + relaxation par ressorts de liaison renforcée (600 itérations,
+  ressort de longueur 0,5) + répulsion stérique pour toute molécule — cycles
+  plans automatiques (benzène RMS plan ≈ 0), pas de cas particulier
 - **Tableau plein écran** (⛶ ou P) : noms, masses et charges affichés par
   case ; **texte sélectionnable/copiable** dans les panneaux ; légende QCD
   (quarks u/d, gluons) au zoom nucléaire
-- **Gabarit diamant** : 64 atomes de carbone en réseau sp³ (voir physique ci-
-  dessus)
+- **Diamant = phase physique** : à haute pression (≥ 5 GPa) et température
+  modérée (800–5000 K) le carbone bascule en hybride sp³ — les liaisons π C=C
+  sont défavorisées et le réseau devient tétraédrique 4-régulier (128 liaisons
+  σ pour 64 C) ; à pression ambiante le carbone reste sp² (nappes graphitiques,
+  liaisons π). Aucun gabarit : la transition émerge des barres T/P
 - **Chambres enregistrées** : bouton 💾 dans le panneau Chambre pour nommer et
   conserver plusieurs créations (slots localStorage, date affichée, chargement
   ou suppression d'un clic) ; l'état courant reste en plus restauré
