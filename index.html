@@ -281,6 +281,33 @@ const REAL = {
    CHIMIE
    ============================================================ */
 function multi(caps){const r=caps.slice(),b=[];let pa=-1,pb=-1;for(let g=0;g<600;g++){if(pa>=0&&r[pa]>0&&r[pb]>0&&r.reduce((s,v,k)=>s+(v>0&&k!==pa&&k!==pb?1:0),0)!==1){r[pa]--;r[pb]--;b.push([pa,pb]);continue}const i=r.map((v,k)=>[v,k]).filter(p=>p[0]>0).sort((x,y)=>y[0]-x[0]);if(i.length<2)break;pa=i[0][1];pb=i[1][1];r[pa]--;r[pb]--;b.push([pa,pb])}return{b,r}}
+const BEE={1:436,5:293,6:348,7:163,8:146,9:159,14:222,15:201,16:266,17:243,33:172,34:172,35:193,51:193,52:206,53:151,85:151};
+const pEC=new Map();
+const pE=(za,zb)=>{const k=za<zb?za*1000+zb:zb*1000+za;let v=pEC.get(k);if(v===undefined){const a=BEE[za]||100,b=BEE[zb]||100;v=.5*(a+b)+96.5*Math.pow(ENS[za]-ENS[zb],2);pEC.set(k,v)}return v};
+function greedyE(list,caps){const r=caps.slice(),b=[],par=list.map((_,i)=>i),sz=list.map(()=>1);
+const f=x=>par[x]===x?x:(par[x]=f(par[x]));
+const bd=new Set();
+for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const B=list[i].bonds;if(B&&B.some(b2=>(b2.a===list[i]&&b2.b===list[j])||(b2.a===list[j]&&b2.b===list[i])))bd.add(i*100000+j)}
+for(let g=0;g<6000;g++){
+let bi=-1,bj=-1,be=-1,bw=-1;
+for(let i=0;i<list.length;i++){if(r[i]<=0)continue;
+for(let j=i+1;j<list.length;j++){if(r[j]<=0||list[i].Z===list[j].Z)continue;
+const e=pE(list[i].Z,list[j].Z)+(bd.has(i*100000+j)?.02:.01),w=r[i]>r[j]?r[i]:r[j];
+if(e>be+1e-9||(e>be-1e-9&&w>bw)){be=e;bw=w;bi=i;bj=j}}}
+if(bi<0)break;
+const ri=f(bi),rj=f(bj);
+if(ri!==rj){const s=sz[ri]+sz[rj];par[rj]=ri;sz[ri]=s}
+r[bi]--;r[bj]--;bd.add(bi*100000+bj);b.push([bi,bj])}
+const hp=list.map((_,i)=>i),hs=list.map(()=>1),hz=list.map(a=>a.Z),hf=x=>hp[x]===x?x:(hp[x]=hf(hp[x]));
+const g2=multi(r);
+g2.b=g2.b.filter(([i,j])=>{const A=list[i],B=list[j],ri=hf(i),rj=hf(j);
+if(A.Z===B.Z&&hz[ri]===A.Z&&hz[rj]===A.Z&&ri!==rj&&hs[ri]+hs[rj]>(HOMO_MAX[A.Z]||2)){g2.r[i]++;g2.r[j]++;return false}
+if(ri!==rj){const s=hs[ri]+hs[rj];hz[ri]=hz[ri]===hz[rj]?hz[ri]:-1;hp[rj]=ri;hs[ri]=s}
+return true});
+g2.b.forEach(([i,j])=>b.push([i,j]));
+const gp={};list.forEach((_,i)=>{const rt=hf(i);(gp[rt]=gp[rt]||[]).push(i)});
+for(const rt in gp){const idx=gp[rt],g3=multi(idx.map(i=>g2.r[i]));g3.b.forEach(([u,v])=>b.push([idx[u],idx[v]]));idx.forEach((gi,k)=>r[gi]=g3.r[k])}
+return{b,r}}
 function bip(A,B){const a=A.slice(),b=B.slice(),o=[];for(let g=0;g<600;g++){const i=a.indexOf(Math.max(...a,0)),j=b.indexOf(Math.max(...b,0));if(i<0||j<0||a[i]<=0||b[j]<=0)break;a[i]--;b[j]--;o.push([i,j])}return{o,a,b}}
 function autoIon(at){const ne=at.filter(a=>a.q===0&&!a.userQ),ms=ne.filter(a=>isM(a.Z)&&ions(a.Z).some(q=>q>0)),ns=ne.filter(a=>!isM(a.Z)&&ions(a.Z).some(q=>q<0));if(!ms.length||!ns.length)return false;
 const po=z=>ions(z).filter(q=>q>0).sort((x,y)=>x-y),mq=ms.map(a=>po(a.Z)[0]),nq=ns.map(a=>Math.abs(ions(a.Z).filter(q=>q<0).sort((x,y)=>y-x)[0]));let S=mq.reduce((a,b)=>a+b,0);const T=nq.reduce((a,b)=>a+b,0);
@@ -348,14 +375,7 @@ function solve(at){
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
     ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
-    const g=multi(cov.map(a=>rem.get(a)));
-    const hp=cov.map((_,i)=>i),hs=cov.map(()=>1),hz=cov.map(a=>a.Z),hf=x=>hp[x]===x?x:(hp[x]=hf(hp[x]));
-    g.b=g.b.filter(([i,j])=>{const A=cov[i],B=cov[j],ri=hf(i),rj=hf(j);
-    if(A.Z===B.Z&&hz[ri]===A.Z&&hz[rj]===A.Z&&ri!==rj&&hs[ri]+hs[rj]>(HOMO_MAX[A.Z]||2)){g.r[i]++;g.r[j]++;return false}
-    if(ri!==rj){const s=hs[ri]+hs[rj];hz[ri]=hz[ri]===hz[rj]?hz[ri]:-1;hp[rj]=ri;hs[ri]=s}
-    return true});
-    const gp={};cov.forEach((_,i)=>{const rt=hf(i);(gp[rt]=gp[rt]||[]).push(i)});
-    for(const rt in gp){const idx=gp[rt],g3=multi(idx.map(i=>g.r[i]));g3.b.forEach(([u,v])=>g.b.push([idx[u],idx[v]]));idx.forEach((gi,k)=>g.r[gi]=g3.r[k])}
+    const g=greedyE(cov,cov.map(a=>rem.get(a)));
     g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     cov.forEach((a,i)=>a.radical=g.r[i]);
     const g2=multi(met.map(a=>rem.get(a)));
@@ -711,6 +731,16 @@ let cx=0,cy=0;G.pts.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=G.pts.length;cy/=G.pts.l
 C.forEach((c,i)=>{c.local=new V3((G.pts[i][0]-cx)*s,(G.pts[i][1]-cy)*s,0);c.lpDirs=[]});
 const dH=blen(C[0],H[0]||C[0],'covalent',1);
 G.bound.forEach((ci,k)=>{const c=C[ci],hh=H[k];if(!hh)return;const dir=new V3(c.local.x,c.local.y,0).normalize();hh.local=c.local.clone().addScaledVector(dir,dH);hh.lpDirs=[]})}
+function relax(m){const mem=m.members;if(mem.length<3)return;const ed=[];
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice')ed.push([a,b.b,b.order,b.fl])}));
+if(!ed.length)return;
+const iters=mem.length>400?80:mem.length>150?140:260;
+for(let it=0;it<iters;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.25;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
+for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*.12/l);F.get(a).sub(d);F.get(b).add(d)}}
+mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
+const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
 if(m.tplGeo==='cube')return layoutCube(m);
 if(m.tplGeo==='ring6')return layoutRing6(m);
@@ -724,6 +754,7 @@ const{ds,lpI,chI}=slots(a.bonds.length+lp,lp);let av=chI.slice();
 if(pd){let k=0,bd=-9;av.forEach((si,j)=>{const t=ds[si].dot(pd);if(t>bd){bd=t;k=j}});const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],pd);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
 a.lpDirs=lpI.map(i=>ds[i]);
 a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(seen.has(o))return;const d=(av.length?ds[av.shift()]:new V3(gs(),gs(),gs())).clone().normalize();o.local=a.local.clone().addScaledVector(d,blen(a,o,b.fl,b.order));seen.add(o);q.push([o,d.clone().negate()])})}
+relax(m);
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
 
 /* ============================================================
