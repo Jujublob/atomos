@@ -18,12 +18,14 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   valences non saturées (⚠)
 - **Géométrie VSEPR** des molécules assemblées
 - **Gabarits de molécules réelles** : quand la chambre contient C₈N₈O₁₆
-  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène), S₈ (octasoufre) ou C₆₀
-  (fullerène), la connectivité et la géométrie vraies sont utilisées — cube
-  rigide à angles C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120°
-  pour le benzène, couronne plissée pour le S₈, icosaèdre tronqué (12
-  pentagones + 20 hexagones, généré mathématiquement) pour le C₆₀. Le gabarit
-  s'applique même si des atomes supplémentaires (inertes) sont présents
+  (octanitrocubane), C₈H₈ (cubane), C₆H₆ (benzène), S₈ (octasoufre), C₆₀
+  (fullerène) ou une nappe hexagonale C₆ₛ²H₆ₛ (coronène, circumcoronène…),
+  la connectivité et la géométrie vraies sont utilisées — cube rigide à angles
+  C–C–C de 90° pour les cubanes, cycle hexagonal plan à 120° pour le benzène,
+  couronne plissée pour le S₈, icosaèdre tronqué (12 pentagones + 20 hexagones)
+  pour le C₆₀, nappe planaire aromatique (Kekulé) pour les PAH. Géométries
+  générées mathématiquement. Le gabarit s'applique si la composition de la
+  chambre est exacte, éventuellement complétée d'atomes inertes (gaz nobles)
 - **Chambre illimitée** : plus de limite d'atomes
 - **Éjection au lieu de suppression** : un composé homoatomique impossible
   (au-delà de HOMO_MAX) éjecte l'atome excédentaire hors de la molécule
@@ -48,6 +50,7 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
 | Tourner / déplacer / zoomer | Glisser · clic droit · molette (vers le curseur) |
 | Déplacement clavier | ZQSD·WASD ou flèches |
 | Sélectionner un atome | Clic (simple) |
+| Injecter N atomes d'un coup | Clic droit sur un élément → nombre |
 | Déplacer un atome | Glisser (clic maintenu sur l'atome) |
 | Forcer une liaison | Lâcher l'atome déplacé près d'un autre |
 | Centrer un atome | Double-clic · ou `F` |
