@@ -1366,7 +1366,7 @@ else{const e=Math.floor(Math.log10(v));s=(v/Math.pow(10,e)).toFixed(1)+'×10'+su
 return n?'−'+s:s}
 function setT(v){st.T=Math.pow(10,-10.42+(Math.log10(5.5e12)+10.42)*v/1000)}
 function setP(v){st.P=v<=500?-Math.pow(10,-1+9*v/500):Math.pow(10,-10+44*(v-500)/500)}
-function updTP(){$('tpTv').textContent=fmtT(st.T);$('tpPv').textContent=fmtP(st.P);
+function updTP(){const ce=st.T-273.15;$('tpTv').textContent=fmtT(st.T)+(st.T<1e6?' \u00b7 '+(st.T<10?ce.toFixed(2):Math.round(ce))+' \u00b0C':'');$('tpPv').textContent=fmtP(st.P);
 const c={};mols.forEach(m=>{if(m.phys)c[m.phys.mode]=(c[m.phys.mode]||0)+1});
 $('tpS').textContent=atoms.length?Object.keys(c).map(k=>c[k]+' '+STATE_FR[k]).join(' · '):'chambre vide'}
 $('sT').oninput=e=>{setT(+e.target.value);refreshPhys()};
