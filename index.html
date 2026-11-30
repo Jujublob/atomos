@@ -107,7 +107,9 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 .tr{display:flex;align-items:center;gap:10px}
 .tl{font-size:8px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;width:88px;flex:none}
 .tr input[type=range]{flex:1;accent-color:var(--ac);cursor:pointer;min-width:0}
-.tv{font:10px 'JetBrains Mono',monospace;color:var(--ink);width:118px;text-align:right;flex:none}
+.tv{font:10px 'JetBrains Mono',monospace;color:var(--ink);width:118px;text-align:right;flex:none;cursor:pointer}
+.tv:hover{color:var(--ac)}
+.tv input{width:88px;background:rgba(255,255,255,.06);border:1px solid var(--ac);color:var(--ink);font:10px 'JetBrains Mono',monospace;text-align:right;border-radius:5px;padding:1px 4px;outline:none}
 body.spec #pt{display:none!important}
 #mast,#tools,#info,#chamber,#pt,#tp{opacity:0}body.ready #mast,body.ready #tools,body.ready #info,body.ready #chamber,body.ready #pt,body.ready #tp{animation:fi 1.2s .3s both}@keyframes fi{to{opacity:1}}
 @media(max-width:820px){#chamber{width:200px}#info{width:220px}#info .d{grid-template-columns:auto 1fr}#tp{width:min(92vw,560px)}}@media(max-width:600px){#chamber{display:none}}
@@ -1371,6 +1373,30 @@ $('sT').oninput=e=>{setT(+e.target.value);refreshPhys()};
 $('sT').onchange=()=>resolve(true);
 $('sP').oninput=e=>{setP(+e.target.value);refreshPhys()};
 $('sP').onchange=()=>resolve(true);
+/* saisie exacte au clavier : clic sur la valeur affichée */
+function parseVal(str,isT){str=(str||'').trim().replace(',','.').replace(/\u2212/g,'-');
+const m=str.match(/^(-?\d*\.?\d+(?:[eE][+-]?\d+)?)\s*(\S*)$/);if(!m)return null;
+let v=parseFloat(m[1]),u=m[2].replace(/^\u00b0/,'');
+if(isT){if(u==='C')v+=273.15;else if(u==='F')v=(v-32)*5/9+273.15;
+else{const f={'':1,'K':1,'kK':1e3,'MK':1e6,'GK':1e9,'TK':1e12,'mK':1e-3,'\u00b5K':1e-6,'uK':1e-6,'nK':1e-9,'pK':1e-12};if(f[u]===undefined)return null;v*=f[u]}}
+else{const f={'':1,'Pa':1,'kPa':1e3,'MPa':1e6,'GPa':1e9,'TPa':1e12,'atm':1e5,'bar':1e5};if(f[u]===undefined)return null;v*=f[u]}
+return v}
+function applyT(v){st.T=Math.max(3.8e-11,Math.min(5.5e12,v));
+$('sT').value=Math.max(0,Math.min(1000,Math.round(1000*(Math.log10(st.T)+10.42)/(Math.log10(5.5e12)+10.42))));refreshPhys();resolve(true)}
+function applyP(v){if(v===0)v=1e-10;const n=v<0;v=Math.min(1e34,Math.max(.1,Math.abs(v)));
+st.P=n?-v:v;$('sP').value=Math.max(0,Math.min(1000,Math.round(n?500*(Math.log10(v)+1)/9:500+500*(Math.log10(v)+10)/44)));refreshPhys();resolve(true)}
+function editVal(sp,isT){if(sp.querySelector('input'))return;
+const w=document.createElement('input');w.type='text';w.value=isT?fmtT(st.T):fmtP(st.P);
+sp.textContent='';sp.appendChild(w);w.focus();w.select();let fin=false;
+const done=ok=>{if(fin)return;fin=true;
+if(ok){const v=parseVal(w.value,isT);
+if(v!==null){(isT?applyT:applyP)(v);toast('\u2713 '+(isT?'T':'P')+' = '+(isT?fmtT(st.T):fmtP(st.P)),'ok')}
+else{toast('\u26a0 Valeur illisible (ex : 5000, 300 K, 2 kK, 25 C, 5 GPa, 1 atm)','err');updTP()}}
+else updTP()};
+w.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape')done(false);e.stopPropagation()};
+w.onblur=()=>done(true)}
+$('tpTv').title='Cliquer pour saisir une valeur exacte (ex : 5000, 300 K, 2 kK, 25 C)';$('tpTv').onclick=()=>editVal($('tpTv'),true);
+$('tpPv').title='Cliquer pour saisir une valeur exacte (ex : 5 GPa, 1 atm, 2e6 Pa, -10 Pa)';$('tpPv').onclick=()=>editVal($('tpPv'),false);
 $('tpTg').onclick=()=>$('tp').classList.toggle('closed');
 if(innerHeight<780||coarse)$('tp').classList.add('closed');
 
