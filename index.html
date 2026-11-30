@@ -273,6 +273,11 @@ function ions(z){const c=P[z][1],k=K[z];if(z===1)return[1,-1];if(k==='alkali')re
 if(k==='post')return c===13?(z===81?[1,3]:[3]):c===14?[2,4]:c===15?[3]:z===84?[-2]:[2];return c===15?[-3]:c===16?[-2]:[];}
 function cap(z){if(z===1)return 1;if(K[z]==='noble'||isM(z))return 0;const c=P[z][1];return c===13?3:c===14?4:c===15?3:c===16?2:c===17?1:0;}
 function mcap(z){const q=ions(z).filter(x=>x>0);return q.length?Math.max(...q):1}
+/* Hypervalence réelle : octet expansé (période ≥ 3) avec ligands χ ≥ 3,1 (F, O, Cl) —
+   coordination maximale SbF₆, SF₆, PF₆⁻, SiF₆²⁻, IF₇, XeF₂/₄/₆… ;
+   protonation des doublets non liants (NH₄⁺, H₃O⁺, H₂F⁺, PH₄⁺) */
+const HVEN={14:6,15:6,16:6,17:5,33:5,34:6,35:5,36:2,51:6,52:6,53:7,54:6,85:3};
+const PROT=new Set([7,8,9,15,16,17,33,34,35,51,52,53,85]);
 const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6],['5s',2],['4d',10],['5p',6],['6s',2],['4f',14],['5d',10],['6p',6],['7s',2],['5f',14],['6d',10],['7p',6]];
 const sup=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]),sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
 const shells=e=>{const s={};let l=e;for(const[n,c]of SUBS){if(l<=0)break;const a=Math.min(c,l);s[+n[0]]=(s[+n[0]]||0)+a;l-=a}return s};
@@ -302,19 +307,20 @@ const BEE={1:436,5:293,6:348,7:163,8:146,9:159,14:222,15:201,16:266,17:243,33:17
 const pEC=new Map();
 const pE=(za,zb)=>{const k=za<zb?za*1000+zb:zb*1000+za;let v=pEC.get(k);if(v===undefined){const a=BEE[za]||100,b=BEE[zb]||100;v=.5*(a+b)+96.5*Math.pow(ENS[za]-ENS[zb],2);pEC.set(k,v)}return v};
 function greedyE(list,caps){const r=caps.slice(),b=[],par=list.map((_,i)=>i),sz=list.map(()=>1);
+const cd=new Uint8Array(list.length),cmax=(z,pz,base)=>pz===1&&PROT.has(z)?base+1:ENS[pz]>=3.1&&HVEN[z]?Math.max(base,HVEN[z]):base,room=(i,j)=>cd[i]<cmax(list[i].Z,list[j].Z,caps[i])&&cd[j]<cmax(list[j].Z,list[i].Z,caps[j]);
 const f=x=>par[x]===x?x:(par[x]=f(par[x]));
 const bd=new Set();
 for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const B=list[i].bonds;if(B&&B.some(b2=>(b2.a===list[i]&&b2.b===list[j])||(b2.a===list[j]&&b2.b===list[i])))bd.add(i*100000+j)}
 for(let g=0;g<6000;g++){
 let bi=-1,bj=-1,be=-1,bw=-1;
-for(let i=0;i<list.length;i++){if(r[i]<=0)continue;
-for(let j=i+1;j<list.length;j++){if(r[j]<=0||list[i].Z===list[j].Z)continue;
-const e=pE(list[i].Z,list[j].Z)+(bd.has(i*100000+j)?.02:.01),w=r[i]>r[j]?r[i]:r[j];
+for(let i=0;i<list.length;i++){
+for(let j=i+1;j<list.length;j++){if(!room(i,j)||list[i].Z===list[j].Z)continue;
+const e=pE(list[i].Z,list[j].Z)+(bd.has(i*100000+j)?.02:.01),w=cmax(list[i].Z,list[j].Z,caps[i])-cd[i]+cmax(list[j].Z,list[i].Z,caps[j])-cd[j];
 if(e>be+1e-9||(e>be-1e-9&&w>bw)){be=e;bw=w;bi=i;bj=j}}}
 if(bi<0)break;
 const ri=f(bi),rj=f(bj);
 if(ri!==rj){const s=sz[ri]+sz[rj];par[rj]=ri;sz[ri]=s}
-r[bi]--;r[bj]--;bd.add(bi*100000+bj);b.push([bi,bj])}
+if(r[bi]>0)r[bi]--;if(r[bj]>0)r[bj]--;cd[bi]++;cd[bj]++;bd.add(bi*100000+bj);b.push([bi,bj])}
 const hp=list.map((_,i)=>i),hs=list.map(()=>1),hz=list.map(a=>a.Z),hf=x=>hp[x]===x?x:(hp[x]=hf(hp[x]));
 const g2=multi(r);
 g2.b=g2.b.filter(([i,j])=>{const A=list[i],B=list[j],ri=hf(i),rj=hf(j);
@@ -326,10 +332,10 @@ const gp={};list.forEach((_,i)=>{const rt=hf(i);(gp[rt]=gp[rt]||[]).push(i)});
 for(const rt in gp){const idx=gp[rt],g3=multi(idx.map(i=>g2.r[i]));g3.b.forEach(([u,v])=>b.push([idx[u],idx[v]]));idx.forEach((gi,k)=>r[gi]=g3.r[k])}
 return{b,r}}
 function bip(A,B){const a=A.slice(),b=B.slice(),o=[];for(let g=0;g<600;g++){const i=a.indexOf(Math.max(...a,0)),j=b.indexOf(Math.max(...b,0));if(i<0||j<0||a[i]<=0||b[j]<=0)break;a[i]--;b[j]--;o.push([i,j])}return{o,a,b}}
-function autoIon(at){const ne=at.filter(a=>a.q===0&&!a.userQ),ms=ne.filter(a=>isM(a.Z)&&ions(a.Z).some(q=>q>0)),ns=ne.filter(a=>!isM(a.Z)&&ions(a.Z).some(q=>q<0));if(!ms.length||!ns.length)return false;
+function autoIon(at){const ne=at.filter(a=>a.q===0&&!a.userQ),ms=ne.filter(a=>isM(a.Z)&&ions(a.Z).some(q=>q>0)),ns=ne.filter(a=>!isM(a.Z)&&K[a.Z]!=='metalloid'&&ions(a.Z).some(q=>q<0));if(!ms.length||!ns.length)return false;
 const po=z=>ions(z).filter(q=>q>0).sort((x,y)=>x-y),mq=ms.map(a=>po(a.Z)[0]),nq=ns.map(a=>Math.abs(ions(a.Z).filter(q=>q<0).sort((x,y)=>y-x)[0]));let S=mq.reduce((a,b)=>a+b,0);const T=nq.reduce((a,b)=>a+b,0);
 for(let g=0;S<T&&g<30;g++){let d=false;for(let i=0;i<ms.length&&!d;i++){const o=po(ms[i].Z),n=o.indexOf(mq[i])+1;if(n<o.length&&S-mq[i]+o[n]<=T){S+=o[n]-mq[i];mq[i]=o[n];d=true}}if(!d)break}
-if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true});ns.forEach((a,i)=>{a.q=-nq[i];a.autoQ=true});return true}
+if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true;a.ionized=true});ns.forEach((a,i)=>{a.q=-nq[i];a.autoQ=true;a.ionized=true});return true}
 
 /* ============================================================
    THERMODYNAMIQUE : température, pression, états de la matière
@@ -405,7 +411,7 @@ else if(t.geo==='honey'){const CH=by[6],HH=by[1]||[],G=honeyGen(t.s);
 G.edges.forEach(([i,j])=>link(CH[i],CH[j],G.dbl.has(i+':'+j)?2:1));
 G.bound.forEach((ci,k)=>{if(HH[k])link(CH[ci],HH[k],1)})}}
 function solve(at){
-    at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false});
+    at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false;a.ionized=false});
     const tr=autoIon(at),mg=[],tp=tplMatch(at);
     let mols=null;
     if(tp){const need={...tp.f},sel=[],rest=[];
@@ -419,16 +425,17 @@ function solve(at){
     at=rest}}
     const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
-    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);if(j>i&&rem.get(a)>0&&rem.get(B)>0){rem.set(a,rem.get(a)-1);rem.set(B,rem.get(B)-1);const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
+    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);const hc2=x=>isM(x.Z)?mcap(x.Z):Math.max(cap(x.Z),HVEN[x.Z]||0),os=x=>x.bonds.reduce((t,b2)=>t+b2.order,0);if(j>i&&os(a)<hc2(a)&&os(B)<hc2(B)){rem.set(a,Math.max(0,rem.get(a)-1));rem.set(B,Math.max(0,rem.get(B)-1));const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
     const g=greedyE(cov,cov.map(a=>rem.get(a)));
     g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     cov.forEach((a,i)=>a.radical=g.r[i]);
+    cov.forEach(a=>{const bs=a.bonds.reduce((s,b2)=>s+b2.order,0);if(bs>cap(a.Z)&&!a.userQ&&!a.q&&a.Z!==1){const sh=shells(a.Z),ks=Object.keys(sh).map(Number),ve=sh[Math.max(...ks)]||0,lo=ve-bs,hasH=a.bonds.some(b2=>(b2.a===a?b2.b:b2.a).Z===1);let nb;if(a.Z<=9)nb=2*Math.max(0,4-bs);else nb=lo>0&&lo%2?lo-(hasH?1:0):Math.max(0,lo);const fc=ve-nb-bs;if(fc){a.q=fc;a.autoQ=true}if(a.Z>9&&lo>0&&lo%2&&!hasH)a.radical=Math.max(a.radical,1)}});
     const g2=multi(met.map(a=>rem.get(a)));
     g2.b.forEach(([i,j])=>{const A=met[i],B=met[j],b={a:A,b:B,order:1,fl:'metallic'};A.bonds.push(b);B.bonds.push(b);mg.push(b)});
-    const ca=at.filter(a=>a.q>0),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
+    const ca=at.filter(a=>a.q>0&&(a.userQ||isM(a.Z))),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
     ig.o.forEach(([i,j])=>{const b={a:ca[i],b:an[j],order:1,fl:'lattice'};b.a.bonds.push(b);b.b.bonds.push(b);mg.push(b)});
-    ca.forEach((a,i)=>{if(ig.a[i]>0)a.free=true});an.forEach((a,i)=>{if(ig.b[i]>0)a.free=true});
+    ca.forEach((a,i)=>{if(ig.a[i]>0)a.free=true});an.forEach((a,i)=>{if(ig.b[i]>0&&(a.ionized||a.userQ||isM(a.Z)))a.free=true});
     const par=at.map((_,i)=>i),f=x=>par[x]===x?x:(par[x]=f(par[x]));mg.forEach(b=>{const ia=at.indexOf(b.a),ib=at.indexOf(b.b);if(ia>=0&&ib>=0)par[f(ia)]=f(ib)});
     const cp={};at.forEach((a,i)=>(cp[f(i)]=cp[f(i)]||[]).push(a));
     const mols2=Object.values(cp).map(m=>{const c={};m.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const net=m.reduce((s,a)=>s+a.q,0),hc=c[6]!==undefined;
@@ -757,8 +764,8 @@ A.sp=new THREE.Points(sg,spM);A.sp.frustumCulled=false;A.group.add(A.sp);A.sp.ge
 function createAtom(Z){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],mb:[],radical:0,free:false,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
 /* VSEPR */
 const nz=a=>new V3(...a).normalize();
-const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]};
-function slots(n,lp){const ds=DIRS[Math.min(6,Math.max(2,n))].map(nz),all=ds.map((_,i)=>i);if(lp<=0)return{ds,lpI:[],chI:all};let best=null;
+const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],7:[[0,1,0],[0,-1,0],[1,0,0],[.309,0,.951],[-.809,0,.588],[-.809,0,-.588],[.309,0,-.951]]};
+function slots(n,lp){const ds=DIRS[Math.min(7,Math.max(2,n))].map(nz),all=ds.map((_,i)=>i);if(lp<=0)return{ds,lpI:[],chI:all};let best=null;
 const cb=(st,cur)=>{if(cur.length===lp){let s=0;for(let i=0;i<lp;i++)for(let j=i+1;j<lp;j++)s+=ds[cur[i]].dot(ds[cur[j]]);if(!best||s<best.s)best={s,cur:cur.slice()};return}for(let i=st;i<ds.length;i++){cur.push(i);cb(i+1,cur);cur.pop()}};
 cb(0,[]);const lpI=best?best.cur:[0];return{ds,lpI,chI:all.filter(i=>!lpI.includes(i))}}
 function layoutCube(m){const C=m.members.filter(a=>a.Z===6),H=m.members.filter(a=>a.Z===1),N=m.members.filter(a=>a.Z===7),O=m.members.filter(a=>a.Z===8);
@@ -804,7 +811,7 @@ if(m.tplGeo==='diamond')return layoutDiamond(m);
 if(m.tplGeo==='honey')return layoutHoney(m);
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
 while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
-let lp=a.q>0?0:Math.max(0,Math.floor((a.ve-cov)/2));lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):6-a.bonds.length);
+let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
 const{ds,lpI,chI}=slots(a.bonds.length+lp,lp);let av=chI.slice();
 if(pd){let k=0,bd=-9;av.forEach((si,j)=>{const t=ds[si].dot(pd);if(t>bd){bd=t;k=j}});const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],pd);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
 a.lpDirs=lpI.map(i=>ds[i]);

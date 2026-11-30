@@ -35,6 +35,15 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   pour le C₆₀, nappe planaire aromatique (Kekulé) pour les PAH. Géométries
   générées mathématiquement. Le gabarit s'applique si la composition de la
   chambre est exacte, éventuellement complétée d'atomes inertes (gaz nobles)
+- **Hypervalence calculée** (octet expansé, période ≥ 3, ligands χ ≥ 3,1 :
+  F, O, Cl) : l'antimoine forme SbF₅ et l'hexafluoroantimonate SbF₆⁻ (charge
+  formelle FC = ve − 2·dp − liaisons), comme SF₆, PF₅/PF₆⁻, SiF₆²⁻, IF₇,
+  XeF₂/XeF₄/XeF₆ ; **protonation des doublets non liants** : NH₄⁺, H₃O⁺,
+  H₂F⁺, PH₄⁺, SbH₄⁺ ; la bipyramide pentagonale VSEPR est générée pour les
+  coordinations 7. L'acide fluoroantimonique apparaît comme le vrai **mélange
+  d'ions** : SbF₅ + HF, et SbF₆⁻ + H₂F⁺ sont détectés séparément (aucune liaison
+  covalente entre les deux ions, seul un vrai contre-ion type Na⁺ se couple au
+  réseau). L'hypervalence fonctionne aussi en glisser-forcer
 - **Chambre illimitée** : plus de limite d'atomes
 - **Éjection au lieu de suppression** : un composé homoatomique impossible
   (au-delà de HOMO_MAX) éjecte l'atome excédentaire hors de la molécule
