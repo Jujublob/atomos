@@ -3,12 +3,13 @@
 Simulateur de réactions chimiques à l'échelle atomique, en un seul fichier HTML.
 Visualisation 3D temps réel (Three.js) : nuage électronique, noyau, nucléons, quarks et gluons.
 
-Le dépôt contient **deux applications indépendantes** :
+Le dépôt contient **quatre applications indépendantes** :
 
 | Fichier | Application | Échelle |
 |---|---|---|
 | `index.html` | **ATOMOS** — chambre de réaction atomique | atome → quarks |
-| `cellula.html` | **CELLULA** — atelier de matière macroscopique | voxel de 5 cm → objets du quotidien |
+| `cellula.html` | **CELLULA** — atelier du vivant | 1 µm → cellules, bactéries, virus |
+| `fabrica.html` | **FABRICA** — atelier technologique | voxel de 5 cm → objets du quotidien |
 | `stelarium.html` | **STELARIUM** — atelier cosmique | astéroïde → trou noir supermassif |
 
 ## Lancer
@@ -90,10 +91,65 @@ Créateurs : **Claude · Qwen · DeepSeek · Mistral · Jujublob**
 
 ---
 
-# CELLULA · Atelier de matière macroscopique
+# CELLULA · Atelier du vivant
 
-Suite d'ATOMOS (`cellula.html`, un seul fichier HTML) : on ne manipule plus des
-atomes mais des **voxels de 5 cm** dans une chambre de 4,8 m × 2 m × 4,8 m.
+Deuxième application (`cellula.html`, un seul fichier HTML) : la simulation
+descend à l'échelle de la **micrométrie** — 1 voxel = 1 µm, dans une goutte
+d'eau de 96 × 40 × 96 µm sans sol (fond = lampe du microscope), gravité quasi
+nulle, structures suspendues en flottaison neutre.
+
+On construit de vraies cellules : **membrane** (bicouche lipidique),
+**cytoplasme**, **noyau** (ADN), **mitochondries**, **chloroplastes**,
+**paroi** (cellulose) pour les végétales, et du **glucose** en nutriment.
+Chaque voxel a une composition chimique stœchiométrique réelle.
+
+## Le vivant est simulé, pas décoré
+
+- **Détection de compartiments** (flood-fill) : toute enceinte fermée par une
+  membrane ou une paroi devient une cellule — vivante si elle contient un
+  noyau et au moins une mitochondrie (animale) ou un chloroplaste (végétale) ;
+  une membrane percée fait « fuir » la cellule et la détection disparaît
+- **Respiration cellulaire** : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + 2870 kJ,
+  avec un rendement réel de **30 ATP par glucose** ; sans O₂ dissous la
+  respiration s'arrête, sans glucose les PV chutent et la cellule lyse
+- **Photosynthèse** : 6 CO₂ + 6 H₂O + lumière → C₆H₁₂O₆ + 6 O₂, limitée par
+  le CO₂ dissous (que les cellules animales libèrent en respirant) et coupée
+  sans lumière (bouton ☀)
+- **Mitose** : une cellule riche en ATP et glucose peut se diviser (max 24)
+- **Bactéries** (max 100) : agents discrets à chimiotactisme — elles remontent
+  le gradient vers les voxels de glucose, se scindent au-delà d'un seuil
+  d'énergie, et lysent si elles sont infectées
+- **Virus** (max 250) : dérive brownienne ; infection par contact avec une
+  membrane ou une bactérie, puis cycle lytique (burst de 16-20 virions)
+- **Aération du milieu** : O₂/CO₂ dissous s'échangent avec l'atmosphère
+
+## Presets CELLULA
+
+Cellule animale (sphère membrane + noyau + 2 mitochondries + glucose) ·
+Cellule végétale (paroi + chloroplastes) · Tissu · Bactérie · Virus ·
+Glucose.
+
+## Contrôles CELLULA
+
+| Action | Contrôle |
+|---|---|
+| Construire / Effacer / Nutriment / Virus | Outils (peindre en glissant) |
+| Lumière du microscope | ☀ |
+| Taille du pinceau | Curseur |
+| Presets | Menu déroulant |
+| Pause | `Espace` |
+
+*Limite honnête : 10¹⁵ atomes par organite sont impossibles à simuler dans un
+navigateur — CELLULA compte les molécules réellement (Avogadro, 8,55×10⁻¹⁵ mol
+de glucose par voxel) mais n'individualise que bactéries et virus.*
+
+---
+
+# FABRICA · Atelier technologique
+
+L'ancienne CELLULA macroscopique devient **FABRICA** (`fabrica.html`) : on
+manipule des **voxels de 5 cm** sur un **terrain plat de silicate** de
+48 × 48 cellules, extensible jusqu'à 96 × 96 via le bouton ⛰ Terrain.
 Chaque voxel a une **vraie composition chimique** (densités réelles, formules
 stœchiométriques), et toute la physique découle de cette chimie — comptage
 d'Avogadro réel pour l'affichage, combustion équilibrée mol à mol, vrais points
@@ -104,17 +160,17 @@ de fusion, vrai budget d'oxygène de la pièce (~1884 mol d'air fermé).
 Acier (Fe₁₀₀C₁, ρ 7850) · aluminium · cuivre · or · silicium · verre (SiO₂) ·
 bois (cellulose C₆H₁₀O₅) · plastique (PE C₂H₄) · eau · glace · sel (NaCl) ·
 acide (HCl aq) · nourriture (glucose C₆H₁₂O₆) · paraffine (C₂₅H₅₂) · graphite ·
-rouille (Fe₂O₃) · vapeur · fumée.
+rouille (Fe₂O₃) · vapeur · fumée · sol (silicate).
 
 ## La chimie est réelle
 
 - **Combustion stœchiométrique** : C₆H₁₀O₅ + 6 O₂ → 6 CO₂ + 5 H₂O ;
-  C₂₅H₅₂ + 38 O₂ → 25 CO₂ + 26 H₂O — l'air de la chambre a un budget O₂ fini,
+  C₂₅H₅₂ + 38 O₂ → 25 CO₂ + 26 H₂O — l'air a un budget O₂ fini,
   les feux s'éteignent sous 5 % d'O₂
 - **Métabolisme du chat** : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + 2870 kJ —
   le chat mange, dépense ~2,7 kJ/s, suffoque si O₂ < 13 %, brûle, meurt de faim
 - **Acides** : dissolvent l'aluminium (rapide), l'acier (moyen), le cuivre
-  (lent) ; l'**or, le verre, le silicium et le carbone résistent**
+  (lent) ; l'**or, le verre, le silicium, le carbone et le sol résistent**
 - **Rouille** : 4 Fe + 3 O₂ + H₂O → Fe₂O₃ (lente, comme dans la réalité)
 - **Fusion/solidification** aux vrais points de fusion (acier 1773 K, alu 933 K,
   verre 1723 K, eau 273/373 K) ; les fondus s'écoulent
@@ -128,19 +184,20 @@ Avion (fuselage aluminium creux, ailes, dérive, moteurs) · Puce IA (substrat
 plastique, pistes cuivre, die silicium, broches or) · Labo de chimie (établi,
 béchers, acide, brûleur) · Bougie (paraffine + mèche) · Verre d'eau · Glaçon.
 
-## Contrôles CELLULA
+## Contrôles FABRICA
 
 | Action | Contrôle |
 |---|---|
 | Construire / Effacer (peindre en glissant) | Outils `1` / `2` |
 | Torche (+T) / Gel (−T) / Allumer | Outils `3` / `4` / `5` (répétition en maintien) |
 | Taille du pinceau | Curseur (rayon 0–5) |
+| Agrandir le terrain (+8 cellules) | ⛰ Terrain |
 | Placer un objet | Menu déroulant (se place au curseur) |
 | Faire entrer un chat | Bouton 🐈 |
 | Pause | `Espace` |
 
 *Limite honnête : 10²⁵ atomes par objet sont impossibles à simuler dans un
-navigateur — CELLULA modélise la matière méscopiquement, mais avec les
+navigateur — FABRICA modélise la matière mésocopiquement, mais avec les
 compositions, la stœchiométrie et les comptages réels.*
 
 ---
