@@ -9,6 +9,7 @@ Le dépôt contient **deux applications indépendantes** :
 |---|---|---|
 | `index.html` | **ATOMOS** — chambre de réaction atomique | atome → quarks |
 | `cellula.html` | **CELLULA** — atelier de matière macroscopique | voxel de 5 cm → objets du quotidien |
+| `stelarium.html` | **STELARIUM** — atelier cosmique | astéroïde → trou noir supermassif |
 
 ## Lancer
 
@@ -141,3 +142,54 @@ béchers, acide, brûleur) · Bougie (paraffine + mèche) · Verre d'eau · Gla�
 *Limite honnête : 10²⁵ atomes par objet sont impossibles à simuler dans un
 navigateur — CELLULA modélise la matière méscopiquement, mais avec les
 compositions, la stœchiométrie et les comptages réels.*
+
+---
+
+# STELARIUM · Atelier cosmique
+
+Troisième application (`stelarium.html`, un seul fichier HTML) : on construit
+des **amas de matière de vraie masse** (10²⁰ kg → 10³¹ kg) et la gravité
+newtonienne fait le reste — accrétion, arrondissement en planètes, allumage
+de la fusion, évolution stellaire, supernova, trous noirs.
+
+## Physique réelle
+
+- **Gravité N-corps** (newtonienne adoucie, intégration à pas adaptatif,
+  vitesse plafonnée à 2×10⁶ m/s) ; accélération du temps ×1 → ×10⁵
+- **Fusion nucléaire par masse** : seuils réels — 0,08 M☉ d'hydrogène allume
+  la fusion H → He (naines brunes 0,013 M☉) ; relation masse-luminosité
+  L ∝ M^3,5 ; durée de vie t ∝ M^-2,5
+- **Évolution stellaire** : séquence principale → géante rouge (He → C, O) →
+  supergéante (C, O → Si) → cœur de fer ; **T_eff déduite de L et R par
+  Stefan-Boltzmann**, couleurs = **corps noir de Planck**
+- **Supernova** : cœur de fer — ≥ 20 M☉ → **trou noir** (r_s = 2GM/c²,
+  T de Hawking affichée), ≥ 8 M☉ → **étoile à neutrons** (~11 km,
+  ρ ≈ 5×10¹⁷ kg/m³) ; étoiles légères → **naine blanche** ;
+  24 fragments métalliques éjectés à ~0,003c
+- **Planètes** : rayon réel R = (3M/4πρ)^⅓ avec densités vraies (roche 3000,
+  fer 7800, eau 1000, H 1340) ; températures d'équilibre radiatif calculées
+  depuis le flux stellaire réel ; **zone habitable** [0,75 ; 1,4]·√(L/L☉) UA
+- **Pression centrale** : estimation hydrostatique P ≈ 3GM²/8πR⁴
+- **Disque d'accrétion** autour des trous noirs qui engloutissent de la matière
+
+## Scénarios
+
+Système stellaire (1 M☉ + 5 planètes dont une océanique dans la zone
+habitable) · Étoile binaire · Trou noir de 10 M☉ + disque de gaz.
+
+## Contrôles STELARIUM
+
+| Action | Contrôle |
+|---|---|
+| Lâcher un amas de matière | Clic dans le vide (matériau + masse au choix) |
+| Attraper / lancer un corps | Glisser un corps (vitesse au lâcher) |
+| Suivre un corps | Double-clic · ou `F` |
+| Détruire un corps | `Suppr` |
+| Accélérer le temps | Curseur ×1 → ×10⁵ |
+| Évolution stellaire | Bouton ⏩ |
+| Pause | `Espace` |
+
+*Limite honnête : gravité newtonienne (pas de relativité générale), tailles
+visuelles non à l'échelle les unes par rapport aux autres, évolution stellaire
+accélérée par le bouton ⏩ — mais masses, seuils de fusion, luminosités,
+températures, rayons et événements suivent la physique réelle.*
