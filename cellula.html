@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CELLULA · Atelier de matière</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--ac:#7cd6ff;--ink:#eae6db;--dim:rgba(234,230,219,.55);--panel:rgba(8,11,19,.78)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#mast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;z-index:14;pointer-events:none}
+#mast .o{font-size:9px;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+#mast h1{margin:6px 0 4px;font:400 clamp(22px,3.4vw,36px) 'Marcellus',serif;letter-spacing:.3em;color:#eaf6ff;text-shadow:0 0 30px rgba(124,214,255,.4)}
+#mast .s{font-size:clamp(8px,1.1vw,11px);letter-spacing:.3em;color:var(--dim)}#mast .s a{color:var(--ac);text-decoration:none}#mast .r{width:120px;height:1px;margin-top:10px;background:linear-gradient(90deg,var(--ac),transparent)}
+#stats{position:fixed;top:calc(62px + env(safe-area-inset-top));right:14px;z-index:15;width:252px;padding:12px 15px;border-radius:14px;pointer-events:auto;border-color:rgba(124,214,255,.25);max-height:calc(100vh - 320px);overflow-y:auto}
+#stats .k{font-size:8px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-top:8px}
+#stats .k:first-child{margin-top:0}
+#stats .v{font:10.5px/1.6 'JetBrains Mono',monospace;color:var(--ink);white-space:pre-wrap}
+#stats .v b{color:var(--ac);font-weight:600}
+#palette{position:fixed;top:calc(62px + env(safe-area-inset-top));left:14px;z-index:15;width:216px;padding:11px 12px;border-radius:14px;max-height:calc(100vh - 300px);overflow-y:auto;border-color:rgba(255,255,255,.09)}
+#palette .t{font-size:8.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent;transition:.15s;margin-bottom:3px}
+.chip:hover{background:rgba(255,255,255,.05)}.chip.on{border-color:var(--ac);background:rgba(124,214,255,.08)}
+.chip i{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:0 0 8px rgba(0,0,0,.5) inset}
+.chip span{font-size:10.5px;letter-spacing:.04em}.chip em{margin-left:auto;font:8.5px 'JetBrains Mono';font-style:normal;color:var(--dim)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:12;width:min(100vw,1180px);border-bottom:0;border-radius:16px 16px 0 0;border-color:rgba(124,214,255,.2)}
+#barH{display:flex;align-items:center;gap:8px;padding:9px 14px;flex-wrap:wrap}
+#barT{font-size:9px;letter-spacing:.24em;color:var(--dim);text-transform:uppercase;margin-right:auto}
+.tb{display:flex;align-items:center;gap:6px;padding:6px 11px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:9px;color:var(--dim);font:10px 'Space Grotesk';letter-spacing:.08em}
+.tb:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}.tb.on{color:var(--ac);border-color:var(--ac);background:rgba(124,214,255,.08)}
+#brush{width:90px;accent-color:var(--ac)}
+select{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--ink);font:10.5px 'Space Grotesk';padding:6px 8px;cursor:pointer;outline:none}
+select option{background:#0b0f18}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.tm{padding:8px 18px;border-radius:999px;background:rgba(8,11,19,.92);border:1px solid rgba(255,255,255,.14);font-size:10.5px;letter-spacing:.1em;animation:tin .4s both;max-width:88vw;text-align:center}
+.tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+#veil{position:fixed;inset:0;background:#04060c;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 1s}
+#veil.gone{opacity:0;pointer-events:none}#veil .vr{width:60px;height:60px;border-radius:50%;border:1px solid rgba(124,214,255,.2);border-top-color:var(--ac);animation:sp 2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}#veil h2{margin:0;font:22px 'Marcellus',serif;letter-spacing:.42em}#vs{font-size:10px;letter-spacing:.25em;color:var(--dim);text-align:center;padding:0 18px}
+#mast,#stats,#palette,#bar{opacity:0}body.ready #mast,body.ready #stats,body.ready #palette,body.ready #bar{animation:fi 1.2s .3s both}@keyframes fi{to{opacity:1}}
+@media(max-width:820px){#palette{width:170px}#stats{width:200px}#stats .v{font-size:9.5px}}
+@media(max-width:600px){#palette{display:none}}
+</style></head><body>
+<div id="stage"></div>
+<header id="mast"><div class="o">Atelier de matière · vraies réactions chimiques</div><h1>CELLULA</h1><div class="s">suite d'<a href="./index.html">ATOMOS</a> · Claude, Qwen, DeepSeek, Mistral & Jujublob</div><div class="r"></div></header>
+<aside id="palette" class="glass"><div class="t">Matériaux · composition réelle</div><div id="chips"></div></aside>
+<aside id="stats" class="glass">
+<div class="k">Matière</div><div class="v" id="sMass">0 kg · 0 cellules</div>
+<div class="k">Atomes (comptage d'Avogadro)</div><div class="v" id="sAtoms">—</div>
+<div class="k">Atmosphère de la chambre</div><div class="v" id="sAir">—</div>
+<div class="k">Réactions cumulées</div><div class="v" id="sReact">—</div>
+<div class="k">Chat</div><div class="v" id="sCat">aucun — bouton « Chat »</div>
+</aside>
+<div id="bar" class="glass"><div id="barH">
+<span id="barT">Outils</span>
+<button class="tb on" id="mBuild" title="Construire avec le matériau sélectionné (1)">⛏ Construire</button>
+<button class="tb" id="mErase" title="Effacer (2)">✕ Effacer</button>
+<button class="tb" id="mTorch" title="Chauffer (3)">🔥 Torche</button>
+<button class="tb" id="mFreeze" title="Refroidir (4)">❄ Geler</button>
+<button class="tb" id="mIgnite" title="Enflammer (5)">✦ Allumer</button>
+<span style="font-size:9px;color:var(--dim)">Pinceau</span><input type="range" id="brush" min="0" max="5" value="1">
+<select id="presets"><option value="">— Objets tout faits —</option></select>
+<button class="tb" id="bCat" title="Faire vivre un chat">🐈 Chat</button>
+<button class="tb" id="bClear" title="Vider la chambre">Vider</button>
+<button class="tb" id="bPause" title="Pause (Espace)">❚❚</button>
+</div></div>
+<div id="toast"></div>
+<div id="veil"><div class="vr"></div><h2>CELLULA</h2><div id="vs">Initialisation …</div></div>
+<script type="module">
+/* ===== CHIMIE (section pure, testable hors navigateur) ===== */
+const NA=6.02214076e23,CELL=.05,CELL_V=Math.pow(CELL,3);
+const SYM='_ H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr'.split(' ');
+const MAS=[0,1.008,4.003,6.94,9.012,10.81,12.011,14.007,15.999,18.998,20.18,22.99,24.305,26.982,28.085,30.974,32.06,35.45,39.948,39.098,40.078,44.956,47.867,50.942,51.996,54.938,55.845,58.933,58.693,63.546,65.38,69.723,72.63,74.922,78.971,79.904,83.798,85.468,87.62,88.906,91.224,92.906,95.95,98,101.07,102.91,106.42,107.87,112.41,114.82,118.71,121.76,127.6,126.9,131.29,132.91,137.33,138.91,140.12,140.91,144.24,145,150.36,151.96,157.25,158.93,162.5,164.93,167.26,168.93,173.05,174.97,178.49,180.95,183.84,186.21,190.23,192.22,195.08,196.97,200.59,204.38,207.2,208.98,209,210,222,223,226,227,232.04,231.04,238.03,237,244,243,247,247,251,252,257,258,259,266,267,268,269,270,277,278,281,282,285,286,289,290,293,294,294];
+const MATS={
+acier:{n:'Acier',c:'#9aa3ad',rho:7850,comp:{26:100,6:1},mp:1773,bp:3273,flam:0,cond:.9,kind:'metal'},
+alu:{n:'Aluminium',c:'#cfd6dc',rho:2700,comp:{13:1},mp:933,bp:2744,flam:0,cond:.7,kind:'metal'},
+cu:{n:'Cuivre',c:'#c47a3d',rho:8960,comp:{29:1},mp:1358,bp:2835,flam:0,cond:1,kind:'metal'},
+or:{n:'Or',c:'#ffd24a',rho:19300,comp:{79:1},mp:1337,bp:3129,flam:0,cond:1,kind:'metal'},
+si:{n:'Silicium',c:'#6b7280',rho:2330,comp:{14:1},mp:1687,bp:3538,flam:0,cond:.4,kind:'metal'},
+verre:{n:'Verre (SiO₂)',c:'#a8c8d8',rho:2500,comp:{14:1,8:2},mp:1723,bp:2503,flam:0,cond:.3,kind:'ceramic'},
+bois:{n:'Bois (cellulose)',c:'#8a5a33',rho:600,comp:{6:6,1:10,8:5},mp:0,bp:0,flam:.9,ign:573,cond:.15,kind:'bio',kjg:17.3},
+plastique:{n:'Plastique (PE)',c:'#e8e8e8',rho:950,comp:{6:2,1:4},mp:400,bp:643,flam:.7,ign:773,cond:.2,kind:'polymer',kjg:43.8},
+eau:{n:'Eau',c:'#3b82d8',rho:1000,comp:{1:2,8:1},mp:273,bp:373,flam:0,cond:.5,kind:'liquid',liq:1},
+glace:{n:'Glace',c:'#cfe8f5',rho:917,comp:{1:2,8:1},mp:273,bp:373,flam:0,cond:.6,kind:'solid'},
+sel:{n:'Sel (NaCl)',c:'#f0f0f0',rho:2160,comp:{11:1,17:1},mp:1074,bp:1738,flam:0,cond:.2,kind:'ionic'},
+acide:{n:'Acide (HCl aq)',c:'#d8f05a',rho:1100,comp:{1:1,17:1},mp:250,bp:383,flam:0,cond:.5,kind:'liquid',liq:1,acid:1},
+nourriture:{n:'Nourriture (glucose)',c:'#f5b352',rho:1000,comp:{6:6,1:12,8:6},mp:419,bp:0,flam:.5,ign:503,cond:.2,kind:'bio',kjg:17},
+paraffine:{n:'Paraffine (bougie)',c:'#f5f0e0',rho:900,comp:{6:25,1:52},mp:327,bp:643,flam:.95,ign:503,cond:.15,kind:'polymer',kjg:42},
+rouille:{n:'Rouille (Fe₂O₃)',c:'#b0522d',rho:5240,comp:{26:2,8:3},mp:1838,bp:0,flam:0,cond:.3,kind:'ceramic'},
+graphite:{n:'Graphite (C)',c:'#3c3c42',rho:2260,comp:{6:1},mp:3823,bp:4098,flam:.1,ign:973,cond:.5,kind:'solid',kjg:32.8},
+vapeur:{n:'Vapeur d\'eau',c:'#dfe9ef',rho:.6,comp:{1:2,8:1},mp:273,bp:373,flam:0,cond:.2,kind:'gas',gas:1,life:900},
+fumee:{n:'Fumée (CO₂/_suie)',c:'#4a4a50',rho:.5,comp:{6:1},mp:0,bp:0,flam:0,cond:.1,kind:'gas',gas:1,life:500}};
+const mainZ=m=>+Object.entries(m.comp).sort((a,b)=>b[1]-a[1])[0][0];
+const MID={},MATL=[];Object.keys(MATS).forEach((k,i)=>{MATS[k].id=i+1;MATS[k].Z=mainZ(MATS[k]);MID[k]=i+1;MATL[i+1]=MATS[k]});
+const I=MID;
+const MOL=m=>Object.entries(m.comp).reduce((s,[z,k])=>s+MAS[z]*k,0);
+const cellMass=m=>m.rho*CELL_V;
+const cellMoles=m=>cellMass(m)*1000/MOL(m);
+function cellCounts(m){const nm=cellMoles(m)*NA;let at=0;for(const k in m.comp)at+=m.comp[k];return{mol:nm,atoms:nm*at}}
+function burnStoich(m){const M=MOL(m),x=m.comp[6]||0,y=m.comp[1]||0,z=m.comp[8]||0;
+return{co2:x/M,o2:(x+y/4-z/2)/M,h2o:y/2/M,kjg:m.kjg||0}}
+const CAT_BMR=2.7;
+function metabolism(cat,dt){const e=CAT_BMR*dt,o2=e/2870*6;cat.o2mol=(cat.o2mol||0)+o2;cat.co2mol=(cat.co2mol||0)+o2;
+if(cat.energy>0){cat.energy=Math.max(0,cat.energy-e)}
+if(cat.energy<=0)cat.hp=Math.max(0,cat.hp-dt*2);else cat.hp=Math.min(100,cat.hp+dt*.5);
+return o2}
+const eatFood=(cat,kj)=>{cat.energy=Math.min(25000,(cat.energy||0)+kj);cat.hp=Math.min(100,cat.hp+2)};
+function transition(id,T){const m=MATL[id];
+if(id===I.eau&&T<273)return{mat:I.glace};
+if(id===I.glace&&T>=273)return{mat:I.eau,state:1};
+if(id===I.eau&&T>=m.bp)return{mat:I.vapeur,state:2};
+if(id===I.vapeur&&T<373)return{mat:I.eau,state:1};
+if(m.mp>0&&(m.kind==='metal'||m.kind==='ceramic'||m.kind==='ionic'))return{state:T>=m.mp?1:0};
+return{state:0}}
+function react(aId,bId,rnd=Math.random){const r=rnd();
+const acid=MATL[aId].acid?aId:MATL[bId].acid?bId:0;
+if(acid){const other=acid===aId?bId:aId,o=MATL[other];
+if(o.kind==='metal'){const p={13:.08,26:.03,29:.012,79:0,14:0,6:0}[o.Z];
+if(p&&r<p)return{out:'dissolve',z:o.Z}}}
+if((aId===I.sel&&bId===I.eau)||(bId===I.sel&&aId===I.eau))if(r<.25)return{out:'dissolve',z:11};
+if(aId===I.acier&&(bId===I.eau||bId===I.glace)&&r<.004)return{out:'rust'};
+if(bId===I.acier&&(aId===I.eau||aId===I.glace)&&r<.004)return{out:'rust'};
+return null}
+const fireAllowed=fr=>fr>0.05;
+const igniteProb=(m,fr)=>m.flam>0?m.flam*.3*Math.min(1,fr/0.15):0;
+const sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]),sup=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const sci=v=>{if(!isFinite(v)||v<=0)return'0';const e=Math.floor(Math.log10(v));return v<1e4?v.toFixed(v<10?1:0):(v/Math.pow(10,e)).toFixed(1)+'×10'+sup(''+e)};
+/* ===== MONDE 3D ===== */
+const $=i=>document.getElementById(i),coarse=matchMedia('(pointer:coarse)').matches;
+const st={tool:'build',mat:I.acier,brush:1,play:true,paused:false};
+const W=96,H=40,D=96,N=W*H*D;
+const mat=new Uint8Array(N),tp=new Float32Array(N),ph=new Uint8Array(N),life=new Int16Array(N);
+tp.fill(293);
+const idx=(x,y,z)=>(y*D+z)*W+x,inb=(x,y,z)=>x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D;
+let occ=new Set(),dirty=true,cat=null;
+const air={o2:.209*airMol(),co2:4e-4*airMol(),n2:.78*airMol()};
+function airMol(){return W*H*D*CELL_V*1000/24.45}
+const o2f=()=>air.o2/(air.o2+air.co2+air.n2),co2f=()=>air.co2/(air.o2+air.co2+air.n2);
+const counts={},reacts={kj:0,co2:0};
+function toast(m,k){const d=document.createElement('div');d.className='tm '+(k||'');d.textContent=m;$('toast').appendChild(d);setTimeout(()=>{d.style.transition='opacity .6s';d.style.opacity=0;setTimeout(()=>d.remove(),650)},3400);while($('toast').children.length>3)$('toast').firstChild.remove()}
+function setCell(x,y,z,m,se=0){if(!inb(x,y,z))return;const i=idx(x,y,z),old=mat[i];
+if(old===m){ph[i]=se;return}
+if(old){occ.delete(i);counts[old]=(counts[old]||0)-1}
+mat[i]=m;ph[i]=se;if(m){occ.add(i);counts[m]=(counts[m]||0)+1;if(m===I.vapeur||m===I.fumee)life[i]=MATL[m].life}
+dirty=true}
+function getCell(x,y,z){return inb(x,y,z)?mat[idx(x,y,z)]:0}
+function brush(cx,cy,cz,m,r){const rr=r*r+.25;
+for(let x=cx-r;x<=cx+r;x++)for(let y=cy-r;y<=cy+r;y++)for(let z=cz-r;z<=cz+r;z++)
+if((x-cx)**2+(y-cy)**2+(z-cz)**2<=rr){if(y<0||y>=H)continue;setCell(x,y,z,m,m===I.eau||m===I.acide?1:0)}}
+function box(x0,y0,z0,w,h,d,m,hollow){for(let x=x0;x<x0+w;x++)for(let y=y0;y<y0+h;y++)for(let z=z0;z<z0+d;z++){if(y<0||y>=H||x<0||x>=W||z<0||z>=D)continue;
+const edge=x===x0||x===x0+w-1||y===y0||y===y0+h-1||z===z0||z===z0+d-1;
+if(!hollow||edge)setCell(x,y,z,m)}}
+function cyl(cx,cz,y0,r,h,m,hollow){for(let x=cx-r;x<=cx+r;x++)for(let z=cz-r;z<=cz+r;z++)for(let y=y0;y<y0+h;y++){
+const dd=(x-cx)**2+(z-cz)**2;if(dd>r*r+.3)continue;
+if(hollow&&dd<(r-1)*(r-1))continue;if(y<0||y>=H||x<0||x>=W||z<0||z>=D)continue;setCell(x,y,z,m)}}
+function groundY(x,z){for(let y=H-1;y>=0;y--)if(mat[idx(x,y,z)])return y;return -1}
+function topAt(x,z){const y=groundY(x,z);return y<0?0:y+1}
+/* --- PRESETS : objets du quotidien, matériaux vrais --- */
+function pFork(x,y,z){for(let i=0;i<22;i++)box(x+2,y+i,z,1,1,1,I.acier);
+box(x-1,y+22,z-1,7,1,3,I.acier);for(const px of[0,2,4,6])box(x+px,y+22,z,1,1,9,I.acier)}
+function pCar(x,y,z){box(x,y,z,60,7,28,I.acier,true);box(x+14,y+7,z+5,28,7,18,I.acier,true);
+for(let xx=x+16;xx<x+42;xx++)for(let zz=z+6;zz<z+22;zz++)if((xx===x+16||xx===x+41||zz===z+6||zz===z+21)&&xx%2===0)setCell(xx,y+10,zz,I.verre);
+for(const[cx,cz]of[[10,2],[48,2],[10,24],[48,24]])for(let wx=-4;wx<=4;wx++)for(let wy=0;wy<=8;wy++)for(let wz=-1;wz<=1;wz++)if(wx*wx+(wy-4)*(wy-4)<=16.5)setCell(cx+wx,y+wy,cz+wz,I.graphite);
+box(x+1,y+5,z+2,2,2,4,I.or);box(x+57,y+5,z+2,2,2,4,I.or);box(x+1,y+5,z+22,2,2,2,I.or);box(x+57,y+5,z+22,2,2,2,I.or)}
+function pPlane(x,y,z){for(let i=0;i<58;i++)for(let dy=-5;dy<=5;dy++)for(let dz=-5;dz<=5;dz++){const rr=dy*dy+dz*dz;if(rr>25.5)continue;if(rr<12&&i>1&&i<56)continue;setCell(x+i,y+6+dy,z+12+dz,I.alu)}
+for(let i=8;i<46;i++){const half=Math.max(7,Math.round(16-Math.abs(i-27)*.35));for(let dz=-18;dz<=18;dz++)if(Math.abs(dz)<=half)setCell(x+i,y+5,z+12+dz,I.alu)}
+box(x+52,y+6,z+6,4,1,13,I.alu);box(x+56,y+6,z+10,5,10,1,I.alu);
+cyl(x+6,z+6,y+4,2,4,I.graphite);cyl(x+6,z+18,y+4,2,4,I.graphite)}
+function pChip(x,y,z){box(x,y,z,18,1,18,I.plastique);
+for(let i=2;i<17;i+=4)for(let j=0;j<18;j++){setCell(x+i,y+1,z+j,I.cu);setCell(x+j,y+1,z+i,I.cu)}
+box(x+6,y+1,z+6,6,2,6,I.si);for(let i=1;i<18;i+=3){setCell(x+i,y+1,z+1,I.or);setCell(x+i,y+1,z+16,I.or);setCell(x+1,y+1,z+i,I.or);setCell(x+16,y+1,z+i,I.or)}}
+function pLab(x,y,z){box(x,y,z,44,1,14,I.bois);for(const[lx,lz]of[[2,2],[40,2],[2,10],[40,10]])box(x+lx,y-8,z+lz,2,8,2,I.bois);
+cyl(x+8,z+4,y+1,3,6,I.verre,true);cyl(x+8,z+4,y+1,2,4,I.eau);
+cyl(x+20,z+4,y+1,3,6,I.verre,true);cyl(x+20,z+4,y+1,2,4,I.acide);
+cyl(x+32,z+4,y+1,2,4,I.acier,true);cyl(x+32,z+4,y+1,1,1,I.graphite);
+for(let i=0;i<5;i++)cyl(x+12+i,z+10,y+1,1,2+((i*7)%3),I.sel)}
+function pCandle(x,y,z){cyl(x,z,y,2,14,I.paraffine);box(x,y+14,z,1,2,1,I.graphite)}
+function pGlass(x,y,z){cyl(x,z,y,3,7,I.verre,true);cyl(x,z,y,2,5,I.eau)}
+function pIce(x,y,z){box(x-2,y,z-2,4,4,4,I.glace)}
+const PRESETS=[['Fourchette (acier)',pFork,8],['Voiture (acier + verre)',pCar,62],['Avion (aluminium)',pPlane,62],['Puce IA (Si + Cu + or)',pChip,20],['Labo de chimie',pLab,46],['Bougie (paraffine)',pCandle,6],['Verre d\'eau',pGlass,8],['Glaçon',pIce,6]];
+/* --- SETUP THREE --- */
+(async()=>{try{
+const THREE=await import('three');
+const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+const V3=THREE.Vector3;
+const renderer=new THREE.WebGLRenderer({antialias:!coarse,powerPreference:'high-performance'});
+renderer.setClearColor(0x05070d,1);$('stage').appendChild(renderer.domElement);const canvas=renderer.domElement;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x05070d,26,80);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);camera.position.set(14,11,16);
+const ctl=new OrbitControls(camera,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.52;ctl.minDistance=2;ctl.maxDistance=90;ctl.target.set(0,1,0);
+scene.add(new THREE.HemisphereLight(0xbfd4e8,0x1a1410,.9));
+const sun=new THREE.DirectionalLight(0xfff2dd,1.7);sun.position.set(30,50,18);scene.add(sun);
+const fireL=new THREE.PointLight(0xff9a3a,0,18,2);scene.add(fireL);
+const gplane=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshLambertMaterial({color:0x0a0e16}));gplane.rotation.x=-Math.PI/2;gplane.position.y=-.01;scene.add(gplane);
+const grid=new THREE.GridHelper(9.6,48,0x24405a,0x14202e);grid.position.set(0,.001,0);scene.add(grid);
+const MAXI=90000;
+const boxG=new THREE.BoxGeometry(.98,.98,.98),boxM=new THREE.MeshLambertMaterial({color:0xffffff});
+const mesh=new THREE.InstancedMesh(boxG,boxM,MAXI);mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
+const inst2cell=new Int32Array(MAXI);
+const cursor=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06,1.06,1.06)),new THREE.LineBasicMaterial({color:0x7cd6ff}));cursor.visible=false;scene.add(cursor);
+function matColor(m,phv,tt){const c=new THREE.Color(m.c);
+if(phv===3)return c.setHex(0xff8a2a).offsetHSL(0,(Math.sin(tt*9)%1)*.05,.18*Math.sin(tt*13));
+if(phv===1)return c.offsetHSL(0,-.05,.22);
+if(phv===0&&(m.id===I.eau))return c.offsetHSL(0,0,.25);
+return c}
+const CF=new Map();
+function rebuild(){let n=0;
+for(const i of occ){if(n>=MAXI)break;const m=mat[i];if(!m)continue;
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+const M=new THREE.Matrix4().makeTranslation(x+.5-W/2,y+.5,z+.5-D/2);
+mesh.setMatrixAt(n,M);mesh.setColorAt(n,matColor(MATL[m],ph[i],simT));inst2cell[n]=i;n++}
+mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;dirty=false}
+/* raycast */
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2(),plane0=new THREE.Plane(new V3(0,1,0),0),hitP=new V3();
+function pickCell(e){nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));ray.setFromCamera(nd,camera);
+const hits=ray.intersectObject(mesh,false);
+if(hits.length){const ci=inst2cell[hits[0].instanceId];
+const y=Math.floor(ci/(D*W)),r=ci-y*D*W,z=Math.floor(r/W),x=r-z*W;
+let fy=floorCursor;const side=hits[0].face?hits[0].face.normal:null;
+return{x,y,z,ny:side&&side.y>0.5?y+1:y,nx:side&&side.x>0.5?x+1:side&&side.x<-.5?x-1:x,nz:side&&side.z>0.5?z+1:side&&side.z<-.5?z-1:z}}
+if(ray.ray.intersectPlane(plane0,hitP)){const x=Math.floor(hitP.x+W/2),z=Math.floor(hitP.z+D/2);
+if(x>=0&&x<W&&z>=0&&z<D)return{x,y:0,z,nx:x,ny:0,nz:z,ground:true}}
+return null}
+/* outils */
+let paint=false,paintCell=null,hold=null;
+function applyTool(c){if(!c)return;const r=st.brush;
+if(st.tool==='build')brush(c.nx,c.ny,c.nz,st.mat,r);
+else if(st.tool==='erase')brush(c.x,c.y,c.z,0,r);
+else if(st.tool==='torch')for(let x=c.x-r;x<=c.x+r;x++)for(let y=c.y-r;y<=c.y+r;y++)for(let z=c.z-r;z<=c.z+r;z++)if(inb(x,y,z)&&mat[idx(x,y,z)])tp[idx(x,y,z)]=Math.min(3000,tp[idx(x,y,z)]+260);
+else if(st.tool==='freeze')for(let x=c.x-r;x<=c.x+r;x++)for(let y=c.y-r;y<=c.y+r;y++)for(let z=c.z-r;z<=c.z+r;z++)if(inb(x,y,z)&&mat[idx(x,y,z)])tp[idx(x,y,z)]=Math.max(1,tp[idx(x,y,z)]-220);
+else if(st.tool==='ignite'){const i=idx(c.x,c.y,c.z),m=MATL[mat[i]];
+if(m&&m.flam>0&&ph[i]!==3){if(!fireAllowed(o2f())){toast('⚠ Plus assez d\'O₂ pour entretenir un feu','err');return}
+ph[i]=3;life[i]=140+Math.floor(Math.random()*120);dirty=true;toastOnce('fire','🔥 Combustion : '+m.n+' + O₂ → CO₂ + H₂O + chaleur','ok')}}}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const c=pickCell(e);if(!c)return;
+if(st.tool==='build'||st.tool==='erase'){paint=true;ctl.enabled=false;canvas.setPointerCapture(e.pointerId);applyTool(c)}
+else hold={c,t0:performance.now(),lt:0}});
+canvas.addEventListener('pointermove',e=>{const c=pickCell(e);
+if(c){paintCell=c;cursor.visible=true;
+const tgt=st.tool==='build'||st.tool==='erase'?[c.nx,c.ny,c.nz]:[c.x,c.y,c.z];
+cursor.position.set(tgt[0]+.5-W/2,tgt[1]+.5,tgt[2]+.5-D/2)}else cursor.visible=false;
+if(paint)applyTool(c);
+else if(hold&&performance.now()-hold.t0>350&&performance.now()-hold.lt>150){hold.lt=performance.now();if(c)hold.c=c;applyTool(hold.c)}});
+canvas.addEventListener('pointerup',e=>{if(hold){applyTool(hold.c);hold=null}
+paint=false;ctl.enabled=true});
+canvas.addEventListener('pointerleave',()=>{cursor.visible=false;paint=false;hold=null;ctl.enabled=true});
+/* --- chat --- */
+const catG=new THREE.Group();scene.add(catG);let catMesh=null;
+function buildCatMesh(){if(catMesh)catG.remove(catMesh);catMesh=new THREE.Group();
+const orange=new THREE.MeshLambertMaterial({color:0xe8933a}),dark=new THREE.MeshLambertMaterial({color:0xb56b22}),pink=new THREE.MeshLambertMaterial({color:0xe8a0a0});
+const add=(w,h,d,x,y,z,m2)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m2||orange);b.position.set(x,y,z);catMesh.add(b)};
+add(2.6,1.4,3.6,0,1.5,0);add(1.8,1.5,1.8,0,2.6,1.9);
+add(.5,.6,.5,-.55,3.6,2.2,dark);add(.5,.6,.5,.55,3.6,2.2,dark);
+add(.3,.3,.3,0,2.35,2.85,pink);
+add(.4,.4,1.8,0,2,-2.6,dark);catMesh.children[4].rotation.x=.5;
+for(const[lx,lz]of[[-.9,-1.3],[.9,-1.3],[-.9,1.3],[.9,1.3]])add(.55,1.2,.55,lx,.6,lz,dark);
+catG.add(catMesh)}
+function spawnCat(){buildCatMesh();catG.visible=true;catMesh.rotation.z=0;
+let sx=W>>1,sz=D>>1;for(let t=0;t<200;t++){const x=8+Math.floor(Math.random()*(W-16)),z=8+Math.floor(Math.random()*(D-16));if(topAt(x,z)===0){sx=x;sz=z;break}}
+cat={x:sx,y:0,z:sz,fx:sx,fz:sz,face:0,energy:6000,hp:100,dead:false,moveT:0,o2mol:0,co2mol:0,fed:0};
+toast('🐈 Un chat entre dans la chambre. Métabolisme : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O','ok')}
+function killCat(){if(!cat||cat.dead)return;cat.dead=true;toast(' =( Le chat est mort','err');catMesh.rotation.z=Math.PI/2;
+catMesh.traverse(o=>{if(o.material)o.material.color.setHex(0x777777)})}
+function catTick(dt){if(!cat)return;metabolism(cat,dt);
+if(cat.hp<=0&&!cat.dead){killCat();return}
+if(o2f()<.13){cat.hp=Math.max(0,cat.hp-dt*9);toastOnce('suff','⚠ Le chat suffoque : O₂ < 13 %','err')}
+const burnAt=mat[idx(cat.x,Math.min(H-1,cat.y+1),cat.z)]&&ph[idx(cat.x,Math.min(H-1,cat.y+1),cat.z)]===3;
+if(burnAt){cat.hp=Math.max(0,cat.hp-dt*20);toastOnce('catfire','🔥 Le chat brûle !','err')}
+if(cat.dead)return;
+const ty=cat.dead?0:topAt(cat.x,cat.z);cat.y+= (ty-cat.y)*Math.min(1,dt*8);
+cat.moveT-=dt;if(cat.moveT>0)return;cat.moveT=.4;
+if(cat.energy<2500){
+let best=null,bd=1e9;
+for(const i of occ){if(mat[i]!==I.nourriture)continue;const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+const dd=(x-cat.x)**2+(z-cat.z)**2;if(dd<bd){bd=dd;best={x,y,z}}}
+if(best){const dx=Math.sign(best.x-cat.x),dz=Math.sign(best.z-cat.z);
+if(bd<=2){setCell(best.x,best.y,best.z,0);const m=MATL[I.nourriture];eatFood(cat,cellMass(m)*1000*(m.kjg||17));cat.fed++;toastOnce('eat','😋 Le chat mange : glucose → '+Math.round(cellMass(m)*1000*(m.kjg||17))+' kJ (respiration cellulaire)','ok');return}
+const nx=cat.x+dx,nz=cat.z+dz;cat.face=Math.atan2(dx,dz);
+if(dx&&topAt(nx,cat.z)<=cat.y+1&&Math.abs(topAt(nx,cat.z)-cat.y)<=2){cat.x=nx;return}
+if(dz&&topAt(cat.x,nz)<=cat.y+1&&Math.abs(topAt(cat.x,nz)-cat.y)<=2){cat.z=nz;return}
+if(dx&&inb(nx,0,cat.z)){cat.x=nx;return}if(dz&&inb(cat.x,0,nz)){cat.z=nz;return}}}
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]],d2=dirs[Math.floor(Math.random()*4)];
+const mx=cat.x+d2[0],mz=cat.z+d2[1];
+if(inb(mx,0,mz)){const h=topAt(mx,mz);if(h<=cat.y+1&&Math.abs(h-cat.y)<=2){cat.x=mx;cat.z=mz;cat.face=Math.atan2(d2[0],d2[1])}}
+if(cat.x<2||cat.x>W-2||cat.z<2||cat.z>D-2)toastOnce('edge','🐈 le chat longe le mur de la chambre','')}
+/* --- SIMULATION --- */
+let supOK=new Uint8Array(N),stack=[];
+function computeSupport(){supOK.fill(0);const q=[];
+for(const i of occ){const y=Math.floor(i/(D*W));if(y===0){supOK[i]=1;q.push(i)}}
+while(q.length){const i=q.pop();const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+const nb=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+for(const[dx,dy,dz]of nb){const X=x+dx,Y=y+dy,Z=z+dz;if(!inb(X,Y,Z))continue;const j=idx(X,Y,Z);
+if(mat[j]&&MATL[mat[j]].gas)continue;if(!supOK[j]&&mat[j]){supOK[j]=1;q.push(j)}}}
+for(const i of occ)if(mat[i]&&!MATL[mat[i]].gas&&!supOK[i])stack.push(i)}
+function settle(){computeSupport();if(!stack.length)return;
+let moved=0;stack.sort((a,b)=>a-b);
+for(const i of stack){const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;const m=mat[i],s=ph[i];
+let ny=y-1;while(ny>=0&&mat[idx(x,ny,z)])ny--;ny++;
+if(ny<y){setCell(x,y,z,0);setCell(x,ny,z,m,s);moved++}}
+stack=[];if(moved)toastOnce('fall','⬇ '+moved+' bloc(s) sans support tombent','warn')}
+const buf=new Float32Array(N);
+function heatTick(){buf.set(tp);
+for(const i of occ){const m=mat[i];if(!m)continue;const M=MATL[m],T=tp[i];
+let dT=(293-T)*.004*(1.2-M.cond*.5);
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+const nb=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+for(const[dx,dy,dz]of nb){const X=x+dx,Y=y+dy,Z=z+dz;if(!inb(X,Y,Z))continue;const j=idx(X,Y,Z);
+if(mat[j]){const M2=MATL[mat[j]];dT+=(tp[j]-T)*.5*(M.cond+M2.cond)*.5*.12}
+else dT+=(tp[j]-T)*.06}
+buf[i]=T+dT}
+tp.set(buf)}
+function burnTick(){let burning=false,fx=0,fy=0,fz=0,fn=0;const fr=o2f();
+for(const i of[...occ]){const m=mat[i];if(!m)continue;if(ph[i]!==3)continue;
+const M=MATL[m];burning=true;
+if(!fireAllowed(fr)){ph[i]=0;dirty=true;toastOnce('nofire','💨 Feux éteints : O₂ épuisé','warn');continue}
+life[i]--;tp[i]=Math.min(1600,tp[i]+130);
+const g=cellMass(M)*1000*.007,bs=burnStoich(M);
+air.o2=Math.max(0,air.o2-g*bs.o2);air.co2+=g*bs.co2;reacts.co2+=g*bs.co2;reacts.kj+=g*(bs.kjg||15);
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+fx+=x;fy+=y;fz+=z;fn++;
+for(const[dx,dy,dz]of[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+const X=x+dx,Y=y+dy,Z=z+dz;if(!inb(X,Y,Z))continue;const j=idx(X,Y,Z);
+tp[j]=Math.min(1900,tp[j]+45);
+const m2=MATL[mat[j]];
+if(m2&&m2.flam>0&&ph[j]!==3&&Math.random()<igniteProb(m2,fr)){ph[j]=3;life[j]=140+Math.floor(Math.random()*120);dirty=true}
+if((mat[j]===I.eau||mat[j]===I.glace)&&Math.random()<.3){ph[i]=0;tp[i]=400;dirty=true;toastOnce('ext','💧 Feu éteint par l\'eau','ok')}}
+if(life[i]<=0){setCell(x,y,z,0);if(Math.random()<.6){setCell(x,Math.min(H-1,y+1),z,I.fumee,2)}}}
+if(burning){fireL.intensity=Math.min(6,fn*.25);if(fn)fireL.position.set(fx/fn+.5-W/2,fy/fn+.5,fz/fn+.5-D/2)}
+else fireL.intensity=0}
+function phaseTick(){for(const i of[...occ]){const m=mat[i];if(!m||MATL[m].gas)continue;
+const tr=transition(m,tp[i]);
+if(tr.mat!==undefined&&tr.mat!==m){const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+if(m===I.eau&&tr.mat===I.vapeur)toastOnce('boil','💨 L\'eau bout : H₂O(l) → H₂O(g) à '+Math.round(tp[i])+' K','ok');
+setCell(x,y,z,tr.mat,tr.state||0)}
+else if(tr.state!==undefined&&tr.state!==ph[i])ph[i]=tr.state,dirty=true}}
+function liquidTick(){const liq=[];
+for(const i of occ)if(ph[i]===1&&MATL[mat[i]].liq)liq.push(i);
+for(const i of liq){if(!mat[i]||ph[i]!==1)continue;
+const m=mat[i],molten=!MATL[m].liq;
+if(molten&&Math.random()>.25)continue;
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+if(y>0&&!mat[idx(x,y-1,z)]&&inb(x,y-1,z)){setCell(x,y,z,0,0);setCell(x,y-1,z,m,1);continue}
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]],dd=dirs[Math.floor(Math.random()*4)];
+const X=x+dd[0],Z=z+dd[1];
+if(inb(X,y,Z)&&!mat[idx(X,y,Z)]&&y>0&&!mat[idx(X,y-1,Z)]){setCell(x,y,z,0,0);setCell(X,y-1<0?0:y-1,Z,m,1)}}}
+function gasTick(){const gs=[];
+for(const i of occ)if(MATL[mat[i]]&&MATL[mat[i]].gas)gs.push(i);
+for(const i of gs){if(!mat[i])continue;const m=mat[i];
+life[i]--;if(life[i]<=0){const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+if(m===I.vapeur&&tp[i]<373)setCell(x,y,z,I.eau,1);else setCell(x,y,z,0);continue}
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+if(y<H-1&&!mat[idx(x,y+1,z)]&&Math.random()<.85){setCell(x,y,z,0);setCell(x,y+1,z,m,2);continue}
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]],dd=dirs[Math.floor(Math.random()*4)];
+const X=x+dd[0],Z=z+dd[1];
+if(inb(X,y,Z)&&!mat[idx(X,y,Z)]){setCell(x,y,z,0);setCell(X,y,z,m,2)}}}
+function reactTick(){const pairs=[];let n=0;
+for(const i of occ){const m=mat[i];if(!m)continue;
+const y=Math.floor(i/(D*W)),r=i-y*D*W,z=Math.floor(r/W),x=r-z*W;
+for(const[dx,dy,dz]of[[1,0,0],[0,1,0],[0,0,1]]){const X=x+dx,Y=y+dy,Z=z+dz;
+if(!inb(X,Y,Z))continue;const j=idx(X,Y,Z);if(mat[j])pairs.push([i,j,x,y,z,X,Y,Z])}}
+for(const[i,j,x,y,z,X,Y,Z]of pairs){if(!mat[i]||!mat[j])continue;
+const r=react(mat[i],mat[j]);
+if(!r)continue;
+if(r.out==='dissolve'){const isJ=MATL[mat[j]].Z===r.z||MATL[mat[j]].comp[r.z];const target=MATL[mat[j]].Z===r.z?j:i;
+const ty=Math.floor(target/(D*W)),tr2=target-ty*D*W,tz=Math.floor(tr2/W),tx=tr2-tz*W;
+setCell(tx,ty,tz,0);dirty=true;toastOnce('acid'+r.z,'⚗ '+SYM[r.z]+' dissous par l\'acide'+(r.z===13?' (2 Al + 6 HCl → 2 AlCl₃ + 3 H₂↑)':''),'warn')}
+else if(r.out==='rust'){const target=mat[i]===I.acier?i:j;const ty=Math.floor(target/(D*W)),tr2=target-ty*D*W,tz=Math.floor(tr2/W),tx=tr2-tz*W;
+setCell(tx,ty,tz,I.rouille);dirty=true;toastOnce('rust','🟠 Oxydation : 4 Fe + 3 O₂ + H₂O → rouille (Fe₂O₃)','warn')}}}
+const toasts={};
+function toastOnce(k,m,c){if(toasts[k]&&performance.now()-toasts[k]<9000)return;toasts[k]=performance.now();toast(m,c)}
+/* --- STATS --- */
+const fmtKG=v=>v>=1000?sci(v)+' kg':v>=1?v.toFixed(2)+' kg':(v*1000).toFixed(1)+' g';
+function updateStats(){let mass=0,atoms=0;const byEl={};
+for(const id in counts){const c=counts[id];if(c<=0)continue;const m=MATL[id];
+mass+=c*cellMass(m);const cc=cellCounts(m);atoms+=c*cc.atoms;
+for(const z in m.comp)byEl[z]=(byEl[z]||0)+c*cc.mol*m.comp[z]}
+$('sMass').innerHTML='<b>'+fmtKG(mass)+'</b> · '+occ.size+' cellules';
+const els=Object.entries(byEl).sort((a,b)=>b[1]-a[1]).slice(0,4);
+$('sAtoms').innerHTML=els.length?els.map(([z,v])=>SYM[z]+' <b>'+sci(v)+'</b>').join('\n')+' \n(total <b>'+sci(atoms)+'</b> atomes)':'—';
+$('sAir').innerHTML='O₂ <b>'+(o2f()*100).toFixed(2)+' %</b> · CO₂ <b>'+(co2f()*100).toFixed(2)+' %</b>\n'+Math.round(air.o2)+' mol O₂ disponibles';
+$('sReact').innerHTML='Énergie dégagée : <b>'+sci(Math.round(reacts.kj))+' kJ</b>\nCO₂ émis : <b>'+sci(reacts.co2)+' mol</b> ('+sci(reacts.co2*24.5)+' L)';
+if(cat)$('sCat').innerHTML=(cat.dead?'💀 mort':'🐈 vivant')+' · réserve <b>'+Math.round(cat.energy)+' kJ</b> · PV <b>'+Math.round(cat.hp)+'</b>\nO₂ respiré '+cat.o2mol.toFixed(2)+' mol · repas '+cat.fed;
+else $('sCat').textContent='aucun — bouton « Chat »'}
+/* --- UI --- */
+const chipsEl=$('chips');
+Object.values(MATS).forEach(m=>{if(m.gas)return;const c=document.createElement('div');c.className='chip'+(m.id===st.mat?' on':'');
+c.innerHTML='<i style="background:'+m.c+'"></i><span>'+m.n+'</span><em>'+(m.rho>=100?m.rho:(''+m.rho).replace('.',','))+'</em>';
+c.onclick=()=>{st.mat=m.id;st.tool='build';syncTools();document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on')};
+chipsEl.appendChild(c)});
+const TOOLS=['build','erase','torch','freeze','ignite'];
+function setTool(t){st.tool=t;syncTools()}
+function syncTools(){TOOLS.forEach(t=>$('m'+t[0].toUpperCase()+t.slice(1)).classList.toggle('on',st.tool===t))}
+$('mBuild').onclick=()=>setTool('build');$('mErase').onclick=()=>setTool('erase');$('mTorch').onclick=()=>setTool('torch');$('mFreeze').onclick=()=>setTool('freeze');$('mIgnite').onclick=()=>setTool('ignite');
+$('brush').oninput=e=>st.brush=+e.target.value;
+const sel=$('presets');PRESETS.forEach(([n],i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;sel.appendChild(o)});
+sel.onchange=()=>{const i=+sel.value;if(!i)return;const[n,fn]=PRESETS[i-1];
+let tx=W>>1,tz=D>>1,ty=0;
+if(paintCell){tx=Math.max(6,Math.min(W-7,paintCell.x));tz=Math.max(6,Math.min(D-7,paintCell.z));ty=Math.max(0,Math.min(H-20,topAt(tx,tz)))}
+fn(tx,ty,tz);toast('✓ '+n+' assemblé'+(/^(Fourchette|Bougie|Verre|Glaçon|Puce)/.test(n)?'':'')+' — compositions réelles, comptage d\'Avogadro','ok');
+sel.selectedIndex=0};
+$('bCat').onclick=()=>spawnCat();
+$('bClear').onclick=()=>{for(const i of[...occ])setCellRaw(i,0);occ.clear();countsClear();dirty=true;toast('Chambre vidée')};
+function setCellRaw(i,m){mat[i]=0;ph[i]=0;tp[i]=293;life[i]=0}
+function countsClear(){for(const k in counts)counts[k]=0;air.o2=.209*airMol();air.co2=4e-4*airMol();reacts.kj=0;reacts.co2=0;cat=null;catG.visible=false}
+const setPlay=p=>{st.play=p;$('bPause').textContent=p?'❚❚':'▶'};$('bPause').onclick=()=>setPlay(!st.play);
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;
+if(e.code==='Space'){e.preventDefault();setPlay(!st.play)}
+else if(e.code==='Digit1')setTool('build');else if(e.code==='Digit2')setTool('erase');else if(e.code==='Digit3')setTool('torch');
+else if(e.code==='Digit4')setTool('freeze');else if(e.code==='Digit5')setTool('ignite')});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+renderer.setSize(innerWidth,innerHeight);
+/* --- BOUCLE --- */
+let last=performance.now(),accT=0,accS=0,accU=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;
+ctl.update();
+if(st.play){accT+=dt;accS+=dt;accU+=dt;
+if(accT>=.1){accT%=.1;heatTick();burnTick();phaseTick();reactTick()}
+if(accS>=.15){accS%=.15;liquidTick();gasTick();settle()}
+if(accU>=.5){accU%=.5;updateStats()}
+catTick(dt)}
+if(dirty)rebuild();
+if(cat&&catMesh){catG.position.set(cat.x+.5-W/2,cat.y+1,cat.z+.5-D/2);
+if(!cat.dead)catMesh.position.y=Math.sin(now*.004)*.08;
+catMesh.rotation.y=cat.face||0}
+renderer.render(scene,camera);
+if(!frame.ready){frame.ready=true;$('veil').classList.add('gone');document.body.classList.add('ready');
+toast('⛏ Choisis un matériau à gauche, construis, puis essaie 🔥 Torche, ✦ Allumer, ou 🐈 Chat','ok');
+setTimeout(()=>toast('La chimie est réelle : combustion stœchiométrique, rouille, acides, fusion, métabolisme du chat','ok'),5000)}}
+requestAnimationFrame(frame);
+updateStats();
+}catch(err){console.error(err);$('vs').textContent='Échec : '+(err&&err.message||'ressources')+' — WebGL2 et réseau requis.'}})();
+</script></body></html>

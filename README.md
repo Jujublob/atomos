@@ -3,6 +3,13 @@
 Simulateur de réactions chimiques à l'échelle atomique, en un seul fichier HTML.
 Visualisation 3D temps réel (Three.js) : nuage électronique, noyau, nucléons, quarks et gluons.
 
+Le dépôt contient **deux applications indépendantes** :
+
+| Fichier | Application | Échelle |
+|---|---|---|
+| `index.html` | **ATOMOS** — chambre de réaction atomique | atome → quarks |
+| `cellula.html` | **CELLULA** — atelier de matière macroscopique | voxel de 5 cm → objets du quotidien |
+
 ## Lancer
 
 Ouvrir `index.html` dans un navigateur compatible WebGL2 (connexion requise :
@@ -42,6 +49,14 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   pour tenter de forcer une liaison (la valence des autres liaisons se redistribue)
 - **Persistance** : la chambre est restaurée au rechargement (localStorage)
 - **Capture d'écran**, 3 spectres de couleurs, rotation automatique
+- **Mode Éditeur / Spectateur** : en Spectateur, la navigation est libre et le
+  tableau périodique disparaît ; l'éditeur permet déplacement d'atomes et
+  **cassage de molécules** (étirer deux atomes liés)
+- **Thermodynamique** : deux curseurs en haut — température (38 pK → 5,5×10¹² K)
+  et pression (−100 MPa → 10³⁴ Pa). États de la matière calculés pour tous les
+  éléments (distances, agitation visuelle, compression sous pression), eau
+  solide/liquide/gaz, plasma quark-gluon aux extrêmes
+- **Gabarit diamant** : 64 atomes de carbone en réseau sp³
 
 ## Contrôles
 
@@ -64,7 +79,65 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
 | Replier le tableau périodique | `T` |
 | Pause | `Espace` |
 | Spectre Or / Glace / Carmin | `1` / `2` / `3` |
+| Éditeur / Spectateur | `E` |
+| Étirer / casser une liaison | Glisser un atome lié (éditeur) |
+| Température / Pression | Curseurs en haut |
 
 ## Crédits
 
 Créateurs : **Claude · Qwen · DeepSeek · Mistral · Jujublob**
+
+---
+
+# CELLULA · Atelier de matière macroscopique
+
+Suite d'ATOMOS (`cellula.html`, un seul fichier HTML) : on ne manipule plus des
+atomes mais des **voxels de 5 cm** dans une chambre de 4,8 m × 2 m × 4,8 m.
+Chaque voxel a une **vraie composition chimique** (densités réelles, formules
+stœchiométriques), et toute la physique découle de cette chimie — comptage
+d'Avogadro réel pour l'affichage, combustion équilibrée mol à mol, vrais points
+de fusion, vrai budget d'oxygène de la pièce (~1884 mol d'air fermé).
+
+## Matériaux (compositions réelles)
+
+Acier (Fe₁₀₀C₁, ρ 7850) · aluminium · cuivre · or · silicium · verre (SiO₂) ·
+bois (cellulose C₆H₁₀O₅) · plastique (PE C₂H₄) · eau · glace · sel (NaCl) ·
+acide (HCl aq) · nourriture (glucose C₆H₁₂O₆) · paraffine (C₂₅H₅₂) · graphite ·
+rouille (Fe₂O₃) · vapeur · fumée.
+
+## La chimie est réelle
+
+- **Combustion stœchiométrique** : C₆H₁₀O₅ + 6 O₂ → 6 CO₂ + 5 H₂O ;
+  C₂₅H₅₂ + 38 O₂ → 25 CO₂ + 26 H₂O — l'air de la chambre a un budget O₂ fini,
+  les feux s'éteignent sous 5 % d'O₂
+- **Métabolisme du chat** : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + 2870 kJ —
+  le chat mange, dépense ~2,7 kJ/s, suffoque si O₂ < 13 %, brûle, meurt de faim
+- **Acides** : dissolvent l'aluminium (rapide), l'acier (moyen), le cuivre
+  (lent) ; l'**or, le verre, le silicium et le carbone résistent**
+- **Rouille** : 4 Fe + 3 O₂ + H₂O → Fe₂O₃ (lente, comme dans la réalité)
+- **Fusion/solidification** aux vrais points de fusion (acier 1773 K, alu 933 K,
+  verre 1723 K, eau 273/373 K) ; les fondus s'écoulent
+- **Dissolution** du sel dans l'eau ; conduction thermique entre matériaux ;
+  convection des gaz (vapeur, fumée) qui se condensent en refroidissant
+
+## Presets
+
+Fourchette (acier) · Voiture (acier + vitres verre + roues graphite + phares or) ·
+Avion (fuselage aluminium creux, ailes, dérive, moteurs) · Puce IA (substrat
+plastique, pistes cuivre, die silicium, broches or) · Labo de chimie (établi,
+béchers, acide, brûleur) · Bougie (paraffine + mèche) · Verre d'eau · Glaçon.
+
+## Contrôles CELLULA
+
+| Action | Contrôle |
+|---|---|
+| Construire / Effacer (peindre en glissant) | Outils `1` / `2` |
+| Torche (+T) / Gel (−T) / Allumer | Outils `3` / `4` / `5` (répétition en maintien) |
+| Taille du pinceau | Curseur (rayon 0–5) |
+| Placer un objet | Menu déroulant (se place au curseur) |
+| Faire entrer un chat | Bouton 🐈 |
+| Pause | `Espace` |
+
+*Limite honnête : 10²⁵ atomes par objet sont impossibles à simuler dans un
+navigateur — CELLULA modélise la matière méscopiquement, mais avec les
+compositions, la stœchiométrie et les comptages réels.*
