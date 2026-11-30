@@ -599,8 +599,8 @@ let addFn=()=>{};let addQ=[],addT=0;
 for(let z=1;z<=118;z++){const b=document.createElement('button');b.className='pe';b.style.gridRow=P[z][0];b.style.gridColumn=P[z][1];b.style.setProperty('--cc',CATS[K[z]][1]);b.style.borderColor=CATS[K[z]][1]+'66';b.title=z+' · '+NAM[z]+' · clic droit : injecter en nombre';b.innerHTML='<i>'+z+'</i><b>'+SYM[z]+'</b><span class="xi">'+NAM[z]+' · '+MAS[z]+' u</span>';b.onclick=()=>addFn(z);
 b.oncontextmenu=e=>{e.preventDefault();if(!st.edit){toast('👁 Mode spectateur : passez en mode éditeur pour injecter','warn');return}
 const n=parseInt(prompt('Combien d\'atomes de '+NAM[z]+' ('+SYM[z]+') à injecter ?','10'),10);if(!Number.isFinite(n)||n<1)return;
-const k=Math.min(n,1000);for(let i=0;i<k;i++)addQ.push(z);addT=.3;
-toast('⏳ Injection progressive : '+k+' × '+SYM[z]+' (1 toutes les 0,3 s)'+(n>k?' (limité à 1000)':''),'ok')};
+const k=Math.min(n,1000);for(let i=0;i<k;i++)addQ.push(z);addT=.1;
+toast('⏳ Injection progressive : '+k+' × '+SYM[z]+' (1 toutes les 0,1 s)'+(n>k?' (limité à 1000)':''),'ok')};
 $('ptG').appendChild(b)}
 [[6,'57-71'],[7,'89-103']].forEach(([r,t])=>{const m=document.createElement('div');m.className='mk';m.textContent=t;m.style.gridRow=r;m.style.gridColumn=3;$('ptG').appendChild(m)});
 PARTS.forEach(p=>{const b=document.createElement('button');b.className='pe pp';b.style.gridRow=1;b.style.gridColumn=3+(p.id-1000);b.style.setProperty('--cc',p.c);b.style.borderColor=p.c+'88';b.title=p.n+' — '+p.d;
@@ -1501,7 +1501,7 @@ if(tw){tw.t+=dt;const e=tw.t>=tw.dur?1:(tw.t<.5?4*tw.t*tw.t*tw.t:1-Math.pow(-2*t
 camera.position.lerpVectors(tw.fp,tw.tp,e);ctl.target.lerpVectors(tw.ft,tw.tt,e);
 if(tw.t>=tw.dur)tw=null}
 
-if(addQ.length){addT-=dt;if(addT<=0){addT=.3;addFn(addQ.shift())}}
+if(addQ.length){addT-=dt;if(addT<=0){addT=.1;addFn(addQ.shift())}}
 
 const cdNow=camera.position.distanceTo(ctl.target);
 applyKeyPan(cdNow,dt);
