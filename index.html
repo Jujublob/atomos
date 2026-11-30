@@ -59,6 +59,15 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 .qb:hover{color:var(--ac);border-color:var(--ac)}.qb[disabled]{opacity:.25;cursor:default}
 #empty{font-size:9.5px;color:var(--dim);text-align:center;padding:14px 6px;line-height:1.7}
 #mol{padding:8px 12px;border-top:1px solid rgba(255,255,255,.07);font:10px/1.6 'JetBrains Mono',monospace;color:var(--ac);min-height:30px}
+#saves{border-top:1px solid rgba(255,255,255,.07);padding:6px 10px 8px}
+#saves .sh{display:flex;align-items:center;justify-content:space-between;font-size:8.5px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;padding:2px 0 6px}
+#saves .sh .ib{width:24px;height:24px;font-size:12px;margin-left:0}
+#svL{display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto}
+.sr{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;font:9.5px 'JetBrains Mono',monospace}
+.sr:hover{border-color:var(--ac)}
+.sr .sn{flex:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .sd{color:var(--dim);font-size:8px;white-space:nowrap}
+.sr0{font-size:9px;color:var(--dim);text-align:center;padding:4px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .tm{padding:8px 18px;border-radius:999px;background:rgba(8,11,19,.92);border:1px solid rgba(255,255,255,.14);font-size:10.5px;letter-spacing:.1em;animation:tin .4s both;max-width:88vw;text-align:center}
 .tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
@@ -132,7 +141,7 @@ body.spec #pt{display:none!important}
   </div>
 </aside>
 
-<div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div></div>
+<div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div><div id="saves"><div class="sh"><span>Chambres enregistrées</span><button class="ib" id="bSave" title="Enregistrer la chambre actuelle">💾</button></div><div id="svL"></div></div></div>
 <div id="toast"></div><div id="scale"></div>
 <div id="qcd" class="glass" style="position:fixed;bottom:14px;left:14px;z-index:11;padding:8px 12px;border-radius:10px;font:9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none">
 <b style="color:#ff5b4b">● u</b> quark up (+⅔) &nbsp; <b style="color:#4aa3ff">● d</b> quark down (−⅓) &nbsp; <b style="color:#9fef9f">〜</b> gluon (force forte) &nbsp; <b style="color:#fff">·</b> e⁻ : ponctuel, sans structure</div>
@@ -562,7 +571,8 @@ const PARTS=[
 {id:1010,s:'n⁰',n:'Neutron',m:'939,6 MeV',q:0,c:'#a8c8ff',k:'neut',rs:.2,life:40,d:'Nucléon neutre : 1 up + 2 down. Libre, il se désintègre en β⁻ (demi-vie ≈ 15 min). Capturé par un noyau, il crée des isotopes — et fait exploser les noyaux fissiles.'},
 {id:1011,s:'W',n:'Boson W',m:'80,4 GeV',q:1,c:'#ffd166',k:'w',rs:.3,life:2,d:'Boson vecteur de l\'interaction faible : le SEUL capable de changer la saveur des quarks (désintégrations β, fusion p+p). Sa masse élevée rend la force faible... faible et courte.'},
 {id:1012,s:'Z⁰',n:'Boson Z',m:'91,2 GeV',q:0,c:'#ffd166',k:'z',rs:.3,life:2,d:'Boson vecteur neutre de l\'interaction faible. Découvert au CERN en 1983 ; il se désintègre en paires leptons/antileptons.'},
-{id:1013,s:'H',n:'Boson de Higgs',m:'125,25 GeV',q:0,c:'#ffe9a8',k:'higgs',rs:.32,life:2.5,d:'Quantum du champ de Higgs : c\'est l\'interaction avec ce champ qui donne leur masse aux particules élémentaires. Découvert en 2012 ; se désintègre en deux photons.'}
+{id:1013,s:'H',n:'Boson de Higgs',m:'125,25 GeV',q:0,c:'#ffe9a8',k:'higgs',rs:.32,life:2.5,d:'Quantum du champ de Higgs : c\'est l\'interaction avec ce champ qui donne leur masse aux particules élémentaires. Découvert en 2012 ; se désintègre en deux photons.'},
+{id:1014,s:'\u03c0',n:'M\u00e9son \u03c0',m:'139,6 MeV',q:0,c:'#ffb3de',k:'meson',rs:.19,life:5,d:'Paire quark-antiquark li\u00e9e par l\u2019interaction forte (u d\u0304 ou d u\u0304) : le m\u00e9son le plus l\u00e9ger. Les quarks libres n\u2019existent pas \u2014 ils s\u2019hadronisent en ~10\u207b\u00b2\u00b3 s. Le \u03c0\u207b se d\u00e9sint\u00e8gre en muon + neutrino (26 ns).'}
 ];
 const PARTBY={};PARTS.forEach(p=>PARTBY[p.id]=p);
 /* isotopes stables : Z -> liste des N (neutrons) stables ; LONG = radio-isotopes à demi-vie géologique, traités comme stables */
@@ -593,7 +603,7 @@ const k=Math.min(n,1000);for(let i=0;i<k;i++)addQ.push(z);addT=.3;
 toast('⏳ Injection progressive : '+k+' × '+SYM[z]+' (1 toutes les 0,3 s)'+(n>k?' (limité à 1000)':''),'ok')};
 $('ptG').appendChild(b)}
 [[6,'57-71'],[7,'89-103']].forEach(([r,t])=>{const m=document.createElement('div');m.className='mk';m.textContent=t;m.style.gridRow=r;m.style.gridColumn=3;$('ptG').appendChild(m)});
-PARTS.forEach(p=>{const b=document.createElement('button');b.className='pe pp';b.style.gridRow=1;b.style.gridColumn=2+(p.id-1000);b.style.setProperty('--cc',p.c);b.style.borderColor=p.c+'88';b.title=p.n+' — '+p.d;
+PARTS.forEach(p=>{const b=document.createElement('button');b.className='pe pp';b.style.gridRow=1;b.style.gridColumn=3+(p.id-1000);b.style.setProperty('--cc',p.c);b.style.borderColor=p.c+'88';b.title=p.n+' — '+p.d;
 b.innerHTML='<i>'+(p.q?String(p.q).replace('0.67','+⅔').replace('-0.33','−⅓').replace('1','+1').replace('-1','−1'):'0')+'</i><b>'+p.s+'</b><span class="xi">'+p.n+' · '+p.m+'</span>';b.onclick=()=>addFn(p.id);$('ptG').appendChild(b)});
 if(innerHeight<780||coarse)$('pt').classList.add('closed');$('ptTg').onclick=()=>$('pt').classList.toggle('closed');
 
@@ -721,7 +731,6 @@ function loadMolecules() {
                 A.home.fromArray(item.home);
                 A.pos.copy(A.home);
                 A.placed = true;
-                atoms.push(A);
             });
             resolve(true);
             toast('✓ Molécules restaurées', 'ok');
@@ -828,7 +837,10 @@ function createAtom(Z,Av){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],m
 
 /* mode de désintégration d'un isotope instable */
 const decayMode=(z,A)=>{if(isStable(z,A))return null;if(z>=84)return 'a';const N=A-z,arr=ISN[z];if(!arr)return N>z?'b-':'b+';const m=arr.reduce((t,v)=>t+v,0)/arr.length;return N>m?'b-':'b+'};
-const radDelay=(z,A)=>{const N=A-z,arr=ISN[z];let dmin=2;if(arr)dmin=Math.min(...arr.map(v=>Math.abs(v-N)));return 3+9*Math.min(dmin,3)+Math.random()*8};
+/* demi-vies r\u00e9elles (secondes) de nucl\u00e9ides cl\u00e9s : cl\u00e9 = z*100+A ; born\u00e9es 1..600 s pour le jeu */
+const THALF={87223:1320,85219:56,83215:456,84215:.0018,82211:2170,83211:128,81207:285,92239:1404,93239:81000,94238:2.8e9,94239:7.6e11,6014:1.8e11,43099:6.7e12,84210:1.2e7,86222:3.3e5,88226:5e10,95241:1.4e12,19040:3.9e16,90232:4.4e17};
+const radDelay=(z,A)=>{const t=THALF[z*1000+A];if(t!==undefined)return Math.max(1,Math.min(600,t*(.5+Math.random())));
+const N=A-z,arr=ISN[z];let dmin=2;if(arr)dmin=Math.min(...arr.map(v=>Math.abs(v-N)));return 3+9*Math.min(dmin,3)+Math.random()*8};
 /* VSEPR */
 const nz=a=>new V3(...a).normalize();
 const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],7:[[0,1,0],[0,-1,0],[1,0,0],[.309,0,.951],[-.809,0,.588],[-.809,0,-.588],[.309,0,-.951]]};
@@ -1037,18 +1049,30 @@ addFn=z=>{
   }
   select(A);
 };
-$('bClear').onclick=()=>{while(atoms.length)remove(atoms[0]);follow=null;$('bLock').classList.remove('on');localStorage.removeItem('atomos_molecules');toast('Chambre vidée')};
+$('bClear').onclick=()=>{while(atoms.length)remove(atoms[0]);parts.slice().forEach(killPart);follow=null;$('bLock').classList.remove('on');localStorage.removeItem('atomos_molecules');toast('Chambre vidée')};
 
 /* ===== sélection 3D ===== */
 const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
 let downPos=null,downBtn=0,downT=0;
 /* glisser-déposer : saisir un atome, le lâcher près d'un autre pour forcer une liaison */
 let drag=null;const dragPlane=new THREE.Plane(),dragPt=new V3(),dragDir=new V3();
+/* réaction alcalin + eau : 2 M + 2 H2O -> 2 MOH + H2 (vive, exothermique) */
+function alkaliWater(M,wm){
+const O=wm.members.find(a=>a.Z===8);if(!O)return false;
+const b=O.bonds.find(b=>(b.a===O?b.b:b.a).Z===1);if(!b)return false;
+const H=b.a===O?b.b:b.a;
+removeBond(O,H,b);
+if(bondManual(O,M)!=='ok'){coolSet(O,M);resolve(true);return false}
+flashFx(M.pos);toast('\ud83d\udca5 '+SYM[M.Z]+' + H\u2082O \u2192 '+SYM[M.Z]+'OH + H\u00b7 (r\u00e9action vive, exothermique)','ok');
+return true}
 function dropAtom(A){
   let best=null,bd=1e9;
   atoms.forEach(B=>{if(B===A)return;const d=A.pos.distanceTo(B.pos);if(d<bd){bd=d;best=B}});
   if(!best||bd>=(A.Rv+best.Rv)*.95)return;
   if(st.fuse){tryFusion(A,best,true);return}
+  const wm=mols.find(m=>m.formula==='H\u2082O'&&m.members.length===3&&(m.members.includes(A)||m.members.includes(best)));
+  if(wm){const M=wm.members.includes(A)?best:A;
+  if(K[M.Z]==='alkali'&&!M.q&&!M.bonds.length&&alkaliWater(M,wm))return}
   const r=bondManual(A,best);
   if(r==='ok')toast('✓ Liaison forcée '+SYM[A.Z]+'–'+SYM[best.Z],'ok');
   else if(r==='sat')toast('⚠ '+SYM[best.Z]+' ne peut pas former de liaison (valence nulle ou saturée)','warn');
@@ -1063,11 +1087,13 @@ function flashFx(p){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT
 let t=0;const an=()=>{t+=.05;s.scale.setScalar(.5+t*8);s.material.opacity=.9*(1-t);if(t<1)requestAnimationFrame(an);else{scene.remove(s);s.material.dispose()}};an()}
 function spawnPart(id,pos){if(parts.length>=80){toast('⚠ 80 particules max dans la chambre','err');return null}
 const d=PARTBY[id];if(!d)return null;
+const RSZ={quark:1e-13,elec:2.8e-5,pos:2.8e-5,mu:2.8e-5,prot:REAL.protonRadius,neut:REAL.protonRadius,meson:.7e-5};
+const rs=st.realScale?Math.max(RSZ[d.k]||0,.004):d.rs;
 const g=new THREE.Group();g.position.copy(pos||ctl.target.clone().add(new V3(gs()*4,gs()*2,gs()*4)));
-const core=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:d.c,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));core.scale.setScalar(d.rs);
-const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:d.c,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(d.rs*8);
+const core=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:d.c,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));core.scale.setScalar(rs);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:d.c,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(Math.max(rs,d.rs*8));
 const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.font='600 40px JetBrains Mono,monospace';x.textAlign='center';x.textBaseline='middle';x.fillStyle=d.c;x.shadowColor=d.c;x.shadowBlur=12;x.fillText(d.s,48,50);
-const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));lab.scale.setScalar(Math.max(1.1,d.rs*5));
+const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));lab.scale.setScalar(Math.max(1.1,rs*5));
 const pick=new THREE.Mesh(new THREE.SphereGeometry(Math.max(d.rs*2.4,.4),8,6),new THREE.MeshBasicMaterial({visible:false}));
 g.add(core,glow,lab,pick);scene.add(g);
 const P={id,d,g,core,glow,lab,pick,v:new V3((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3),age:0,decay:d.life?d.life*(.6+Math.random()*.8):0};
@@ -1078,7 +1104,8 @@ if(id===1010){spawnPart(1009,p);const e=spawnPart(1005,p);if(e)e.v.set(gs()*4,gs
 else if(id===1008){const e=spawnPart(1005,p);if(e)e.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);spawnPart(1007,p);toast('μ⁻ → e⁻ + ν + ν̄','ok')}
 else if(id===1011){const e=spawnPart(1006,p);if(e)e.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);toast('W → e + ν (interaction faible)','ok')}
 else if(id===1012){const e=spawnPart(1005,p),ep=spawnPart(1006,p);if(e)e.v.set(gs()*5,gs()*5,gs()*5);if(ep)ep.v.set(gs()*5,gs()*5,gs()*5);toast('Z⁰ → e⁻ + e⁺','ok')}
-else if(id===1013){spawnPart(1001,p.clone().add(new V3(.6,0,0)));spawnPart(1001,p.clone().add(new V3(-.6,0,0)));flashFx(p);toast('Higgs → γ + γ (125,25 GeV)','ok')}}
+else if(id===1013){spawnPart(1001,p.clone().add(new V3(.6,0,0)));spawnPart(1001,p.clone().add(new V3(-.6,0,0)));flashFx(p);toast('Higgs → γ + γ (125,25 GeV)','ok')}
+else if(id===1014){const mu=spawnPart(1008,p);if(mu)mu.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);toast('\u03c0 \u2192 \u03bc + \u03bd (m\u00e9son \u03c0, 26 ns)','ok')}}
 function assembHadron(trio){const pu=trio.filter(q=>q.id===1003).length,pd=trio.filter(q=>q.id===1004).length,p0=trio[0].g.position.clone();
 trio.forEach(killPart);
 if(pu===2&&pd===1){const A=createAtom(1,1);A.q=1;A.pos.copy(p0);A.home.copy(p0);A.placed=true;build(A);props(A);resolve(true);select(A);toast('✓ Confinement : u + u + d → proton (¹H⁺)','ok')}
@@ -1148,6 +1175,7 @@ for(let i=0;i<atoms.length;i++)for(let j=i+1;j<atoms.length;j++){const A=atoms[i
 if(A.bonds.some(x=>x.a===B||x.b===B))continue;
 const tq=8e6*A.Z*B.Z/(Math.cbrt(A.A)+Math.cbrt(B.A));if(tq<bt){bt=tq;best=[A,B]}}
 if(best&&st.T>=bt){tryFusion(best[0],best[1],false);return}}
+if(st.T<2000){const wm=mols.find(m=>m.formula==='H\u2082O'&&m.members.length===3),M=atoms.find(A=>K[A.Z]==='alkali'&&!A.q&&!A.bonds.length);if(wm&&M&&Math.random()<.6){alkaliWater(M,wm);return}}
 if(T<=900)return;
 const lad=atoms.filter(A=>A.bonds.length);if(!lad.length)return;
 const A=lad[Math.floor(Math.random()*lad.length)],b=A.bonds[Math.floor(Math.random()*A.bonds.length)];
@@ -1157,15 +1185,17 @@ else if(T>6*ta&&Math.random()<Math.min(.85,(T/(6*ta)-1)*.3)){removeBond(A,o,b);c
 function partsTick(dt){if(!parts.length)return;
 for(let i=parts.length-1;i>=0;i--){const P=parts[i];if(!parts.includes(P))continue;const p=P.g.position,k=P.d.k;P.age+=dt;
 if(P.decay&&P.age>P.decay){decayPart(P);continue}
-if(k==='phot'){P.v.setLength(26);const t=atoms.find(A=>A.pos.distanceTo(p)<A.Rv+.2);if(t){killPart(P);continue}}
+if(k==='phot'){P.v.setLength(8);const t=atoms.find(A=>A.pos.distanceTo(p)<A.Rv+.2);if(t){killPart(P);continue}}
 else if(k==='grav'){if(P.age>8)P.v.setLength(18);atoms.forEach(A=>{const d=A.pos.distanceTo(p);if(d<9&&d>.1)P.v.addScaledVector(T1.copy(A.pos).sub(p).normalize(),dt*5/d)})}
 else if(k==='glu'){let bp=null,bd=7;atoms.forEach(A=>{const d=A.pos.distanceTo(p);if(d<bd){bd=d;bp=A.pos.clone()}});if(bp)P.v.addScaledVector(bp.sub(p).normalize(),dt*22);else P.v.multiplyScalar(Math.max(0,1-dt*.8))}
 else if(k==='quark'){let nb=null,bd=4;parts.forEach(Q=>{if(Q!==P&&Q.d.k==='quark'){const d=Q.g.position.distanceTo(p);if(d<bd){bd=d;nb=Q}}});
 if(nb){const dir=T1.copy(nb.g.position).sub(p).normalize();
 if(bd>.55)P.v.addScaledVector(dir,dt*12);else P.v.addScaledVector(dir,-dt*9)}
-const trio=[];parts.forEach(Q=>{if(Q.d.k==='quark'&&Q.g.position.distanceTo(p)<1.1)trio.push(Q)});
+const trio=[];parts.forEach(Q=>{if(Q.d.k==='quark'&&Q.g.position.distanceTo(p)<1.6)trio.push(Q)});
 if(trio.length===3){const pu=trio.filter(q=>q.id===1003).length,pd=trio.filter(q=>q.id===1004).length;
-if((pu===2&&pd===1)||(pu===1&&pd===2)){assembHadron(trio);continue}}}
+if((pu===2&&pd===1)||(pu===1&&pd===2)){assembHadron(trio);continue}}
+const par=parts.find(Q=>Q.id===(P.id===1003?1004:1003)&&Q.g.position.distanceTo(p)<1.6);
+if(par){P.pairT=(P.pairT||0)+dt;if(P.pairT>4){const p0=p.clone();killPart(par);killPart(P);spawnPart(1014,p0);toast('\ud83d\udca5 Hadronisation : u + d \u2192 m\u00e9son \u03c0 (les quarks libres n\'existent pas)','ok');continue}}else P.pairT=0}
 else if(k==='elec'){const t=atoms.find(A=>A.q>0&&A.pos.distanceTo(p)<2.2);if(t){t.q--;build(t);props(t);killPart(P);resolve(true);toast('⚡ e⁻ capturé : '+(t.q===0?NAM[t.Z]+' neutre':SYM[t.Z]+qs(t.q)),'ok');continue}}
 else if(k==='pos'){const t=atoms.find(A=>A.q<0&&A.pos.distanceTo(p)<2.2);if(t){t.q++;build(t);props(t);killPart(P);resolve(true);continue}
 const e=parts.find(Q=>Q.id===1005&&Q.g.position.distanceTo(p)<1.2);if(e){flashFx(p);killPart(e);killPart(P);spawnPart(1001,p.clone().add(new V3(.6,.2,0)));spawnPart(1001,p.clone().add(new V3(-.6,-.2,0)));toast('💥 Annihilation e⁺ + e⁻ → 2 γ (2 × 511 keV)','ok');continue}}
@@ -1174,6 +1204,10 @@ if(FISS[t.Z]&&FISS[t.Z].includes(t.A)){killPart(P);fission(t);continue}
 t.A++;if((UNB[t.Z]||[]).includes(t.A)){t.A--;P.v.set(gs()*8,gs()*8,gs()*8);toast('⚠ '+sup(t.A+1)+SYM[t.Z]+' : nucléide non lié, neutron réémis','warn')}
 else{build(t);props(t);killPart(P);resolve(true);const dc=decayMode(t.Z,t.A);toast('n⁰ capturé : '+sup(t.A)+SYM[t.Z]+(dc?' → radioactif '+(dc==='a'?'α':dc==='b-'?'β⁻':'β⁺'):' (stable)'),'ok');continue}}}
 else if(k==='prot'){const t=atoms.find(A=>A.Z<118&&A.A<300&&A.pos.distanceTo(p)<A.Rv+1.2);if(t&&fuseInto(t,1,1)){killPart(P);continue}}
+if(P.d.q){parts.forEach(Q=>{if(Q===P||!Q.d.q)return;const dq=Q.g.position.distanceTo(p);if(dq>6||dq<.05)return;
+P.v.addScaledVector(T1.copy(Q.g.position).sub(p).normalize(),dt*3*(P.d.q*Q.d.q<0?1:-1)/dq)});
+atoms.forEach(A=>{if(!A.q)return;const dq=A.pos.distanceTo(p);if(dq>4||dq<.05)return;
+P.v.addScaledVector(T1.copy(A.pos).sub(p).normalize(),dt*4*(P.d.q*A.q<0?1:-1)/dq)})}
 P.v.multiplyScalar(k==='phot'||k==='nu'?1:Math.max(0,1-dt*.35));
 p.addScaledVector(P.v,dt)}}
 function interactPart(P){const p=P.g.position;let best=null,bd=1e9;
@@ -1193,6 +1227,27 @@ build(best);props(best);killPart(P);resolve(true);
 toast('⚡ Courant faible : quark '+(P.id===1003?'u (d→u)':'d (u→d)')+' → '+NAM[best.Z]+' ('+SYM[best.Z]+')','ok');return}
 if(k==='glu'||k==='phot'){killPart(P);toast(P.d.n+' absorbé','ok');return}
 if(k==='grav'){atoms.forEach(A=>{const d=A.home.distanceTo(p);if(d<9&&d>.05)A.home.addScaledVector(T1.copy(A.home).sub(p).normalize(),(9-d)*.15)});resolve(true);toast('🌊 Onde gravitationnelle : la matière est repoussée','ok');return}}
+/* ===== chambres enregistrées (slots nommés) ===== */
+const SKEY='atomos_saves';
+const readSaves=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}')}catch(e){return{}}};
+function renderSaves(){const L=$('svL');if(!L)return;const sv=readSaves(),names=Object.keys(sv).sort((a,b)=>sv[b].ts-sv[a].ts);L.innerHTML='';
+if(!names.length){L.innerHTML='<div class="sr0">Aucune chambre enregistrée</div>';return}
+names.forEach(n=>{const r=document.createElement('div');r.className='sr';
+r.innerHTML='<span class="sn">'+n.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span><span class="sd">'+new Date(sv[n].ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span><button class="qb" title="Supprimer">🗑</button>';
+r.onclick=e=>{const s2=readSaves();if(e.target.tagName==='BUTTON'){delete s2[n];try{localStorage.setItem(SKEY,JSON.stringify(s2))}catch(err){}renderSaves();return}loadSlot(n)};
+L.appendChild(r)})}
+function loadSlot(n){const sv=readSaves(),sl=sv[n];if(!sl)return;
+atoms.slice().forEach(A=>remove(A));parts.slice().forEach(killPart);
+sel=null;follow=null;$('bLock').classList.remove('on');
+sl.data.forEach(it=>{const A=createAtom(it.Z,it.A);A.q=it.q;A.home.fromArray(it.home);A.pos.copy(A.home);A.placed=true});
+resolve(true);renderSaves();toast('📂 Chambre « '+n+' » chargée ('+sl.data.length+' atomes)','ok')}
+$('bSave').onclick=()=>{if(!atoms.length){toast('Chambre vide : rien à enregistrer','warn');return}
+const nn=prompt('Nom de la chambre :','Chambre '+(Object.keys(readSaves()).length+1));if(!nn)return;
+const key=nn.trim().slice(0,40);if(!key)return;
+const sv=readSaves();sv[key]={ts:Date.now(),data:atoms.map(A=>({Z:A.Z,A:A.A,q:A.q,home:A.home.toArray()}))};
+try{localStorage.setItem(SKEY,JSON.stringify(sv))}catch(e){toast('⚠ Sauvegarde impossible (stockage plein)','err');return}
+renderSaves();toast('💾 Chambre « '+key+' » enregistrée','ok')};
+renderSaves();
 canvas.addEventListener('pointerdown',e=>{
   downPos={x:e.clientX,y:e.clientY};downBtn=e.button;downT=performance.now();
   if(e.button!==0||drag||!st.edit)return;

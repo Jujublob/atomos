@@ -99,6 +99,24 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   (quarks u/d, gluons) au zoom nucléaire
 - **Gabarit diamant** : 64 atomes de carbone en réseau sp³ (voir physique ci-
   dessus)
+- **Chambres enregistrées** : bouton 💾 dans le panneau Chambre pour nommer et
+  conserver plusieurs créations (slots localStorage, date affichée, chargement
+  ou suppression d'un clic) ; l'état courant reste en plus restauré
+  automatiquement au retour sur le site (autosave)
+- **Demi-vies réelles** : Fr-223, At-219, Bi-215, Po-215, Pb-211 (famille
+  radioactive de l'actinium), U-239 → Np-239, C-14, Tc-99, K-40, Rn-222,
+  Ra-226, Po-210, Pu-238/239, Am-241, Th-232… chacune à sa vraie demi-vie
+  (bornée 1–600 s pour rester jouable)
+- **Méson π** : une paire quark u+d qui persiste s'hadronise en π (les quarks
+  libres n'existent pas — confinement), puis π⁻ → μ⁻ + ν → e⁻ + 2ν
+- **Force de Coulomb entre particules** : e⁻/e⁺/μ de signes opposés
+  s'attirent, charges de même signe se repoussent, attraction vers les ions de
+  charge opposée — l'annihilation e⁺e⁻ se produit désormais naturellement
+- **Réaction alcalin + eau** : 2 Na + 2 H₂O → 2 NaOH + H₂ (glisser le métal
+  sur l'eau ou l'inverse ; aussi spontanée à T < 2000 K)
+- **Mode R pour particules** : tailles physiques réelles (quark ≤10⁻¹⁹ m,
+  nucléon 0,84 fm, lepton ponctuel <10⁻¹⁸ m) en échelle réelle
+
 ## Contrôles
 
 | Action | Contrôle |
