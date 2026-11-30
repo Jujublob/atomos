@@ -116,6 +116,18 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   sur l'eau ou l'inverse ; aussi spontanée à T < 2000 K)
 - **Mode R pour particules** : tailles physiques réelles (quark ≤10⁻¹⁹ m,
   nucléon 0,84 fm, lepton ponctuel <10⁻¹⁸ m) en échelle réelle
+- **Injection en masse accélérée** : clic droit sur un élément du tableau →
+  injection progressive de 1 atome toutes les 0,1 s
+- **Saisie exacte de T et P au clavier** : clic sur la valeur affichée dans la
+  barre T/P → champ de saisie inline (K, °C, °F, mK → TK ; Pa, kPa, MPa, GPa,
+  atm, bar…), sliders resynchronisés, `Entrée` valide / `Échap` annule
+- **Température en double unité** : la barre T/P affiche « K · °C »
+- **Gabarit Caféine** : 8 C + 10 H + 4 N + 2 O exactement dans la chambre →
+  la caféine (C₈H₁₀N₄O₂, 1,3,7-triméthylxanthine) s'assemble automatiquement :
+  noyau purique planaire réel (hexagone aromatique fusionné au pentagone,
+  C4=C5 et C8=N9 Kekulé, deux carbonyles C=O), trois méthyles tétraédriques,
+  fusion à 235 °C (509 K) ; dans la réalité la caféine sublime à 178 °C
+  avant de bouillir — fenêtre liquide simulée au-delà de la fusion
 
 ## Contrôles
 

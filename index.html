@@ -370,7 +370,7 @@ if(S!==T)return false;ms.forEach((a,i)=>{a.q=mq[i];a.autoQ=true;a.ionized=true})
 const MP=[0,14,1,454,1560,2349,3823,63,54,53,25,371,923,933,1687,317,388,172,84,337,1115,1814,1941,2183,2180,1519,1811,1768,1728,1358,693,303,1211,1090,494,266,116,312,1050,1799,2128,2750,2896,2430,2607,2237,1828,1235,594,430,505,904,723,387,161,302,1000,1193,1068,1208,1297,1315,1345,1099,1585,1629,1680,1734,1802,1818,1097,1925,2506,3290,3695,3459,3306,2719,2041,1337,234,577,601,544,527,575,202,281,973,1323,2023,1841,1405,917,913,1449,1613,1259,1173,1133,1800,1100,1100,1900,2400,2900,3000,3100,3300,3500,3600,3700,283,700,200,700,709,723,325];
 const BP=[0,20,4,1615,2744,4200,4098,77,90,85,27,1156,1363,2792,3538,554,718,239,87,1032,1757,3109,3560,3680,2944,2334,3134,3200,3186,2835,1180,2477,3106,887,958,332,120,961,1655,3609,4682,5017,4912,4538,4423,3968,3236,2435,1040,2345,2875,1860,1261,457,165,944,2170,3737,3716,3793,3347,3273,2067,1802,3546,3503,2840,2993,3141,2223,1469,3675,4876,5731,5828,5869,5285,4701,4098,3129,630,1746,2022,1837,1235,610,211,890,2010,3471,5061,4300,4404,4273,3501,2880,3383,2900,1743,1269,2800,1900,1900,2900,4000,4500,4600,4700,4800,4900,5000,5100,340,1430,380,1400,1400,1130,450];
 const flat=f=>f.replace(/[\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089]/g,d=>String(d.charCodeAt(0)-8320)).replace(/[\u207a\u207b]/g,'');
-const MOL_TP={'H2O':[273,373],'H2O2':[272,424],'CO2':[195,195],'CO':[68,82],'N2':[63,77],'O2':[54,90],'O3':[80,161],'H2':[14,20],'H3N':[195,240],'CH4':[91,112],'C2H4':[104,169],'C6H6':[279,353],'NaCl':[1074,1738],'S8':[388,718],'SiO2':[1986,2503],'P4':[317,554],'C60':[1000,1400],'HCl':[159,188]};
+const MOL_TP={'H2O':[273,373],'H2O2':[272,424],'CO2':[195,195],'CO':[68,82],'N2':[63,77],'O2':[54,90],'O3':[80,161],'H2':[14,20],'H3N':[195,240],'CH4':[91,112],'C2H4':[104,169],'C6H6':[279,353],'NaCl':[1074,1738],'S8':[388,718],'SiO2':[1986,2503],'P4':[317,554],'C60':[1000,1400],'HCl':[159,188],'C8H10N4O2':[509,538]};
 const STATE_FR={solid:'solide',liquid:'liquide',gas:'gaz',plasma:'plasma',qgp:'plasma quark-gluon'};
 function molState(m){let Tm,Tb;const fk=flat(m.formula);
 if(MOL_TP[fk]){[Tm,Tb]=MOL_TP[fk]}
@@ -396,6 +396,7 @@ const MOL_TPL=[
 {name:'Benzène',f:{6:6,1:6},geo:'ring6',desc:'Cycle hexagonal aromatique, base de la chimie organique.'},
 {name:'Octasoufre',f:{16:8},geo:'crown',desc:'Soufre élémentaire : couronne S₈ plissée, la forme stable du soufre à température ambiante.'},
 {name:'Fullerène C₆₀',f:{6:60},geo:'bucky',desc:'Buckyball : 60 carbones en icosaèdre tronqué — 12 pentagones et 20 hexagones, la géométrie d\'un ballon de football.'},
+{name:'Caf\u00e9ine',f:{6:8,1:10,7:4,8:2},geo:'caffeine',desc:'1,3,7-trim\u00e9thylxanthine : noyau purique planaire (cycle \u00e0 6 fusionn\u00e9 \u00e0 un cycle \u00e0 5), deux carbonyles, trois m\u00e9thyles \u2014 le stimulant du caf\u00e9, du th\u00e9 et du cacao.'},
 {name:'Diamant',f:{6:64},geo:'diamond',desc:'Réseau diamant : 2×2×2 mailles cubiques à faces centrées, chaque carbone sp³ lié à 4 voisins à 109,5° — la structure du diamant.'}];
 const DIA=(()=>{const base=[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0],[.25,.25,.25],[.25,.75,.75],[.75,.25,.75],[.75,.75,.25]],pts=[];
 for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)base.forEach(b=>pts.push([i+b[0],j+b[1],k+b[2]]));
@@ -405,6 +406,10 @@ const C60V=(()=>{const ph=(1+Math.sqrt(5))/2,p=[],add=(a,b,c)=>{for(const[x,y,z]
 add(0,1,3*ph);add(1,2+ph,2*ph);add(2,1+2*ph,ph);
 const seen=new Set(),out=[];for(const v of p){const k=v.map(x=>x.toFixed(5)).join();if(!seen.has(k)){seen.add(k);out.push(v)}}return out})();
 const C60E=[];for(let i=0;i<60;i++)for(let j=i+1;j<60;j++){const d2=C60V[i].reduce((s,x,k)=>s+(x-C60V[j][k])**2,0);if(Math.abs(d2-4)<1e-4)C60E.push([i,j])}
+/* caféine : noyau purique planaire (hexagone + pentagone fusionnés), méthyles tétraédriques hors plan */
+const CAF={C:[[1.43,2.477,0],[-2.86,0,0],[2.523,-2.98,0],[-0.695,1.204,0],[-0.695,-1.204,0],[0.695,-1.204,0],[1.39,0,0],[0,-3.343,0]],
+N:[[0.695,1.204,0],[-1.39,0,0],[1.125,-2.526,0],[-1.125,-2.526,0]],O:[[-1.305,2.26,0],[2.61,0,0]],
+H:[[1.612,2.791,1.028],[2.382,2.346,-0.514],[0.841,3.236,-0.514],[-3.223,0,1.028],[-3.223,0.89,-0.514],[-3.223,-0.89,-0.514],[2.868,-3.092,1.028],[2.593,-3.939,-0.514],[3.143,-2.246,-0.514],[0,-4.433,0]]};
 function tplMatch(at){const c={};at.forEach(a=>{if(a.q===0)c[a.Z]=(c[a.Z]||0)+1});let best=null,bn=0;for(const t of MOL_TPL){if(t.geo==='diamond'&&(st.P<5e9||st.T<800||st.T>5e3))continue;const n=Object.values(t.f).reduce((s,v)=>s+v,0);if(n<=bn)continue;let ok=true;for(const z in t.f)if((c[z]||0)<t.f[z]){ok=false;break}if(ok){best=t;bn=n}}
 const c6=c[6]||0,c1=c[1]||0;
 if(c6>=24&&c6%6===0){const q=c6/6,s=Math.round(Math.sqrt(q));if(s>=2&&s*s===q&&c1===6*s&&(c6+c1)>bn){best={name:s===2?'Coronène':s===3?'Circumcoronène':'Feuillet graphénique',f:{6:c6,1:c1},geo:'honey',s,desc:s===2?'Coronène : 7 cycles benzéniques accolés en fleur — PAH symétrique, aromatique.':s===3?'Circumcoronène : 19 cycles benzéniques accolés — grande nappe hexagonale.':'Îlot graphénique : '+(3*s*s-3*s+1)+' cycles benzéniques accolés.'};bn=c6+c1}}
@@ -437,7 +442,13 @@ else if(t.geo==='bucky'){const C60=by[6];C60E.forEach(([i,j])=>link(C60[i],C60[j
 else if(t.geo==='diamond'){const CC=by[6];DIA.E.forEach(([i,j])=>link(CC[i],CC[j],1))}
 else if(t.geo==='honey'){const CH=by[6],HH=by[1]||[],G=honeyGen(t.s);
 G.edges.forEach(([i,j])=>link(CH[i],CH[j],G.dbl.has(i+':'+j)?2:1));
-G.bound.forEach((ci,k)=>{if(HH[k])link(CH[ci],HH[k],1)})}}
+G.bound.forEach((ci,k)=>{if(HH[k])link(CH[ci],HH[k],1)})}
+else if(t.geo==='caffeine'){const C=by[6],N=by[7],O=by[8],H=by[1];
+link(C[0],N[0],1);link(C[1],N[1],1);link(C[2],N[2],1);
+link(N[0],C[3],1);link(C[3],N[1],1);link(N[1],C[4],1);link(C[4],C[5],2);link(C[5],C[6],1);link(C[6],N[0],1);
+link(C[4],N[3],1);link(N[3],C[7],2);link(C[7],N[2],1);link(N[2],C[5],1);
+link(C[3],O[0],2);link(C[6],O[1],2);link(C[7],H[9],1);
+for(let k=0;k<3;k++){link(C[0],H[k],1);link(C[1],H[3+k],1);link(C[2],H[6+k],1)}}}
 function solve(at){
     const pd0=new Map(at.map(a=>[a,(a.bonds||[]).length])),pc0=new Map(at.map(a=>[a,a]));
     const pf0=x=>{let r=x;while(pc0.get(r)!==r)r=pc0.get(r);pc0.set(x,r);return r};
@@ -873,6 +884,10 @@ let cx=0,cy=0;G.pts.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=G.pts.length;cy/=G.pts.l
 C.forEach((c,i)=>{c.local=new V3((G.pts[i][0]-cx)*s,(G.pts[i][1]-cy)*s,0);c.lpDirs=[]});
 const dH=blen(C[0],H[0]||C[0],'covalent',1);
 G.bound.forEach((ci,k)=>{const c=C[ci],hh=H[k];if(!hh)return;const dir=new V3(c.local.x,c.local.y,0).normalize();hh.local=c.local.clone().addScaledVector(dir,dH);hh.lpDirs=[]})}
+function layoutCaffeine(m){const by={};m.members.forEach(a=>(by[a.Z]=by[a.Z]||[]).push(a));const C=by[6],src={6:CAF.C,7:CAF.N,8:CAF.O,1:CAF.H};
+const s=blen(C[0],C[3],'covalent',1)/1.39;
+m.members.forEach(a=>{const p=src[a.Z][by[a.Z].indexOf(a)];a.local=new V3(p[0]*s,p[1]*s,p[2]*s);a.lpDirs=[]});relax(m);
+const c=new V3();m.members.forEach(a=>c.add(a.local));c.divideScalar(m.members.length);m.members.forEach(a=>a.local.sub(c))}
 function relax(m){const mem=m.members;if(mem.length<3)return;const ed=[];
 mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice')ed.push([a,b.b,b.order,b.fl])}));
 if(!ed.length)return;
@@ -890,6 +905,7 @@ if(m.tplGeo==='crown')return layoutCrown(m);
 if(m.tplGeo==='bucky')return layoutBucky(m);
 if(m.tplGeo==='diamond')return layoutDiamond(m);
 if(m.tplGeo==='honey')return layoutHoney(m);
+if(m.tplGeo==='caffeine')return layoutCaffeine(m);
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
 while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
 let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
