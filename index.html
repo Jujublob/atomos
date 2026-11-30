@@ -353,7 +353,6 @@ if(st.T>1.2e12)mode='qgp';else if(st.T>1e5)mode='plasma';
 else if(st.P>3e13)mode='solid';
 else if(st.T<Tm)mode='solid';else if(st.T<Tb)mode='liquid';else mode='gas';
 return{mode,Tm,Tb}}
-function refreshPhys(){st.qgp=st.T>1.2e12;st.plas=st.T>1e5;mols.forEach(m=>m.phys=molState(m));if(typeof updTP==='function')updTP()}
 
 /* ============================================================
    GABARITS DE MOLÉCULES RÉELLES (connectivité + géométrie vraies)
@@ -516,35 +515,6 @@ async function fetchMolInfo(formula) {
     return result;
 }
 
-function saveMolecules() {
-    try {
-        const data = atoms.map(A => ({ Z: A.Z, q: A.q, home: A.home.toArray() }));
-        localStorage.setItem('atomos_molecules', JSON.stringify(data));
-    } catch (e) { console.warn("Save failed", e); }
-}
-
-function loadMolecules() {
-    try {
-        const raw = localStorage.getItem('atomos_molecules');
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        if (Array.isArray(data) && data.length > 0) {
-            atoms.slice().forEach(A => { dispose(A.group); scene.remove(A.group); atoms.splice(atoms.indexOf(A), 1); });
-            sel = null; follow = null; $('bLock').classList.remove('on');
-            data.forEach(item => {
-                const A = createAtom(item.Z);
-                A.q = item.q;
-                A.home.fromArray(item.home);
-                A.pos.copy(A.home);
-                A.placed = true;
-                atoms.push(A);
-            });
-            resolve(true);
-            toast('✓ Molécules restaurées', 'ok');
-        }
-    } catch (e) { console.warn("Load failed", e); }
-}
-
 /* ===== UI ===== */
 function toast(m,k){const d=document.createElement('div');d.className='tm '+(k||'');d.textContent=m;$('toast').appendChild(d);setTimeout(()=>{d.style.transition='opacity .6s';d.style.opacity=0;setTimeout(()=>d.remove(),650)},3400);while($('toast').children.length>3)$('toast').firstChild.remove()}
 let addFn=()=>{};let addQ=[],addT=0;
@@ -659,6 +629,37 @@ bondM.push(new THREE.MeshBasicMaterial({color:'#b9c6d4',transparent:true,opacity
 const spM=new THREE.ShaderMaterial({uniforms:{uPS:U.uPS},vertexShader:SP_V,fragmentShader:SP_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const ringM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
 const atoms=[];let bonds=[],mols=[],sel=null,simT=0;
+function refreshPhys(){st.qgp=st.T>1.2e12;st.plas=st.T>1e5;mols.forEach(m=>m.phys=molState(m));if(typeof updTP==='function')updTP()}
+function saveMolecules() {
+    try {
+        const data = atoms.map(A => ({ Z: A.Z, q: A.q, home: A.home.toArray() }));
+        localStorage.setItem('atomos_molecules', JSON.stringify(data));
+    } catch (e) { console.warn("Save failed", e); }
+}
+
+function loadMolecules() {
+    try {
+        const raw = localStorage.getItem('atomos_molecules');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data) && data.length > 0) {
+            atoms.slice().forEach(A => { dispose(A.group); scene.remove(A.group); atoms.splice(atoms.indexOf(A), 1); });
+            sel = null; follow = null; $('bLock').classList.remove('on');
+            data.forEach(item => {
+                const A = createAtom(item.Z);
+                A.q = item.q;
+                A.home.fromArray(item.home);
+                A.pos.copy(A.home);
+                A.placed = true;
+                atoms.push(A);
+            });
+            resolve(true);
+            toast('✓ Molécules restaurées', 'ok');
+        }
+    } catch (e) { console.warn("Load failed", e); }
+}
+
+
 function props(A){const sh=shells(A.Z-A.q),ks=Object.keys(sh).map(Number),nv=Math.max(...ks);A.sh=sh;A.nv=nv;A.ve=sh[nv]||0;
     if (st.realScale) {
         A.Rv = REAL.atomRadius[SYM[A.Z]] || REAL.atomRadius.default;
