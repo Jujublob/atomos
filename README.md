@@ -67,8 +67,38 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   et pression (−100 MPa → 10³⁴ Pa). États de la matière calculés pour tous les
   éléments (distances, agitation visuelle, compression sous pression), eau
   solide/liquide/gaz, plasma quark-gluon aux extrêmes
-- **Gabarit diamant** : 64 atomes de carbone en réseau sp³
-
+- **Physique du diamant corrigée** : le réseau sp³ C₆₄ ne se forme qu'à
+  haute pression (≥ 5 GPa) et température modérée (800–5000 K), avec
+  éventuellement un reliquat de carbones excédentaires ; à pression ambiante,
+  le carbone pur forme des **nappes de graphite** sp²
+- **Isotopes** : chaque atome porte son nombre de masse A (±n dans la fiche) ;
+  stabilité nucléaire réelle (C-12 stable, C-14/U-235/U-238 longue durée),
+  désintégrations α, β⁻, β⁺ calculées avec délais réalistes — les noyaux
+  instables se transmutent en temps réel (chaîne U-239 → Np → Pu incluse)
+- **Particules élémentaires** (rangée du tableau, entre H et He) : graviton,
+  photon, gluon, quarks u/d, électron, positron, neutrino, muon, proton,
+  neutron, bosons W, Z et de Higgs — chacune avec sa physique (confinement
+  des quarks et assemblage uud/udd en hadrons, annihilation e⁺e⁻ → 2γ,
+  désintégrations β, capture d'ions, fission au contact neutron-U/Pu…).
+  Glissez-les sur des atomes pour voir le résultat (courant faible u→Z+1,
+  d→Z−1 compris)
+- **Fusion nucléaire** : bouton ☀ (mode fusion, glisser noyau sur noyau) ou
+  automatique au-delà de 4 MK — fusion p+p, ³He+³He, triple alpha, barrière
+  coulombienne Z·Z/∛A, bilan ΔE réel (Bethe-Weizsäcker + noyaux de référence)
+- **Fission nucléaire** : capture neutronique de ²³⁵U / ²³⁹Pu / ²⁴¹Pu → deux
+  fragments maximisant l'énergie de liaison + 2 neutrons éjectés (chaîne en
+  chaîne possible)
+- **Activation thermique des réactions** : une liaison entre deux molécules
+  préexistantes exige T ≥ T_act ≈ 1,55 × énergie de liaison (H₂+O₂ reste
+  inertes à 298 K, brûle à 1000 K) ; à l'inverse, dissociation thermique au-
+  delà de 6 × T_act, réseaux ioniques fondus au-delà de 20 000 K
+- **Géométrie 3D universelle** : relaxation par ressorts de liaison +
+  répulsion stérique pour toute molécule, même hors gabarits
+- **Tableau plein écran** (⛶ ou P) : noms, masses et charges affichés par
+  case ; **texte sélectionnable/copiable** dans les panneaux ; légende QCD
+  (quarks u/d, gluons) au zoom nucléaire
+- **Gabarit diamant** : 64 atomes de carbone en réseau sp³ (voir physique ci-
+  dessus)
 ## Contrôles
 
 | Action | Contrôle |

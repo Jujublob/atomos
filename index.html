@@ -11,6 +11,8 @@
 <style>
 :root{--ac:#f5b352;--ink:#eae6db;--dim:rgba(234,230,219,.55);--panel:rgba(8,11,19,.78);--cellH:clamp(14px,3.1vh,28px)}
 *{box-sizing:border-box}html,body{height:100%}
+#info,#mol,#toast,.tm,#qcd,#pt.full{user-select:text;-webkit-user-select:text;cursor:text}
+#info .qb,#pt.full .pe{cursor:pointer}
 body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .hidden{display:none!important}
 #stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -35,6 +37,8 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 #info .k{color:var(--dim);font-size:8px;letter-spacing:.12em;text-transform:uppercase;align-self:center}
 #info .v{font:10.5px 'JetBrains Mono',monospace;text-align:right}
 #info .cf{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font:9.5px/1.5 'JetBrains Mono',monospace;color:var(--ac)}
+#isoRow{display:flex;gap:8px;align-items:center;font:10.5px 'JetBrains Mono',monospace;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+#isoRow .qb{font-size:9px}
 #info .desc{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font:10px/1.5 'Space Grotesk',sans-serif;color:rgba(234,230,219,.85);text-align:justify}
 
 /* PANNEAU MOLÉCULE DÉPLACÉ EN BAS */
@@ -60,6 +64,13 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 .tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}}
 #pt{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:12;width:min(100vw,1120px);border-bottom:0;border-radius:16px 16px 0 0;border-color:rgba(245,179,82,.22)}
+#pt.full{position:fixed;inset:10px;transform:none;width:auto;border-radius:18px;z-index:80;display:flex;flex-direction:column}
+#pt.full #ptW{overflow:auto;max-height:none;flex:1}
+#pt.full #ptG{--cellH:clamp(24px,4.8vh,46px);min-width:1080px}
+.pe .xi{display:none}
+#pt.full .pe .xi{display:block;font:7.5px/1.35 'JetBrains Mono',monospace;color:rgba(255,255,255,.55);text-align:center;margin-top:1px}
+#pt.full .pe.pp{border-style:dashed}
+.pe.pp{border-style:dashed}
 #ptH{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
 #ptT{font-size:9.5px;letter-spacing:.26em;color:var(--dim);text-transform:uppercase;margin-right:auto}
 #ptW{padding:2px 10px calc(9px + env(safe-area-inset-bottom));overflow-x:auto}#pt.closed #ptW{display:none}
@@ -107,6 +118,7 @@ body.spec #pt{display:none!important}
   <!-- Infos Atome -->
   <div class="sym" id="iS">—</div><div class="nm" id="iN">Sélectionnez un atome</div><div class="ct">Catégorie : <span id="iC">—</span></div>
   <div class="d"><div class="k">Z</div><div class="v" id="iZ">—</div><div class="k">Masse</div><div class="v" id="iM">—</div><div class="k">p⁺</div><div class="v" id="iP">—</div><div class="k">n⁰</div><div class="v" id="iNn">—</div><div class="k">e⁻</div><div class="v" id="iE">—</div><div class="k">Charge</div><div class="v" id="iQ">0</div><div class="k">Valence</div><div class="v" id="iV">—</div><div class="k">χ Pauling</div><div class="v" id="iEN">—</div><div class="k">E/A</div><div class="v" id="iB">—</div><div class="k">Liaisons</div><div class="v" id="iL">—</div></div>
+  <div id="isoRow"><button class="qb" id="iNm" title="Retirer un neutron">−n</button><span id="iIso">—</span><button class="qb" id="iNp" title="Ajouter un neutron">+n</button></div>
   <div class="cf">CONFIGURATION ÉLECTRONIQUE<br><span id="iCf">—</span></div>
   <div class="desc" id="iDesc">—</div>
   
@@ -122,11 +134,15 @@ body.spec #pt{display:none!important}
 
 <div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div></div>
 <div id="toast"></div><div id="scale"></div>
+<div id="qcd" class="glass" style="position:fixed;bottom:14px;left:14px;z-index:11;padding:8px 12px;border-radius:10px;font:9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none">
+<b style="color:#ff5b4b">● u</b> quark up (+⅔) &nbsp; <b style="color:#4aa3ff">● d</b> quark down (−⅓) &nbsp; <b style="color:#9fef9f">〜</b> gluon (force forte) &nbsp; <b style="color:#fff">·</b> e⁻ : ponctuel, sans structure</div>
 <div id="tp" class="glass"><div id="tpH"><button class="ib" id="tpTg" title="Replier (Y)">▾</button><span id="tpT">Conditions · Température &amp; Pression</span><span id="tpS">—</span></div>
 <div id="tpW"><div class="tr"><span class="tl">Température</span><input type="range" id="sT" min="0" max="1000" value="557" step="1"><span class="tv" id="tpTv">298 K</span></div>
 <div class="tr"><span class="tl">Pression</span><input type="range" id="sP" min="0" max="1000" value="671" step="1"><span class="tv" id="tpPv">1 atm</span></div></div></div>
 <div id="pt" class="glass"><div id="ptH"><button class="ib" id="ptTg" title="Replier (T)">▾</button><span id="ptT">Ajouter un atome · 118 éléments</span>
 <button class="ib" id="bPlay" title="Pause (Espace)">❚❚</button>
+<button class="ib" id="bFull" title="Tableau plein écran (P)">⛶</button>
+<button class="ib" id="bFuse" title="Mode fusion : glisser un noyau sur un autre pour tenter la fusion nucléaire">☀</button>
 <div class="seg" id="seg"><button data-s="gold" class="on" style="--c:#f5b352"><i></i>Or</button><button data-s="ice" style="--c:#7cd6ff"><i></i>Glace</button><button data-s="red" style="--c:#ff5d73"><i></i>Carmin</button></div></div>
 <div id="ptW"><div id="ptG"></div></div></div>
 <div id="veil"><div class="vr"></div><h2>ATOMOS</h2><div id="vs">Initialisation …</div></div>
@@ -323,7 +339,7 @@ if(ri!==rj){const s=sz[ri]+sz[rj];par[rj]=ri;sz[ri]=s}
 if(r[bi]>0)r[bi]--;if(r[bj]>0)r[bj]--;cd[bi]++;cd[bj]++;bd.add(bi*100000+bj);b.push([bi,bj])}
 const hp=list.map((_,i)=>i),hs=list.map(()=>1),hz=list.map(a=>a.Z),hf=x=>hp[x]===x?x:(hp[x]=hf(hp[x]));
 const g2=multi(r);
-g2.b=g2.b.filter(([i,j])=>{const A=list[i],B=list[j],ri=hf(i),rj=hf(j);
+g2.b=g2.b.filter(([i,j])=>{const A=list[i],B=list[j];if(!canBond(A,B))return false;const ri=hf(i),rj=hf(j);
 if(A.Z===B.Z&&hz[ri]===A.Z&&hz[rj]===A.Z&&ri!==rj&&hs[ri]+hs[rj]>(HOMO_MAX[A.Z]||2)){g2.r[i]++;g2.r[j]++;return false}
 if(ri!==rj){const s=hs[ri]+hs[rj];hz[ri]=hz[ri]===hz[rj]?hz[ri]:-1;hp[rj]=ri;hs[ri]=s}
 return true});
@@ -378,9 +394,10 @@ const C60V=(()=>{const ph=(1+Math.sqrt(5))/2,p=[],add=(a,b,c)=>{for(const[x,y,z]
 add(0,1,3*ph);add(1,2+ph,2*ph);add(2,1+2*ph,ph);
 const seen=new Set(),out=[];for(const v of p){const k=v.map(x=>x.toFixed(5)).join();if(!seen.has(k)){seen.add(k);out.push(v)}}return out})();
 const C60E=[];for(let i=0;i<60;i++)for(let j=i+1;j<60;j++){const d2=C60V[i].reduce((s,x,k)=>s+(x-C60V[j][k])**2,0);if(Math.abs(d2-4)<1e-4)C60E.push([i,j])}
-function tplMatch(at){const c={};at.forEach(a=>{if(a.q===0)c[a.Z]=(c[a.Z]||0)+1});let best=null,bn=0;for(const t of MOL_TPL){const n=Object.values(t.f).reduce((s,v)=>s+v,0);if(n<=bn)continue;let ok=true;for(const z in t.f)if((c[z]||0)<t.f[z]){ok=false;break}if(ok){best=t;bn=n}}
+function tplMatch(at){const c={};at.forEach(a=>{if(a.q===0)c[a.Z]=(c[a.Z]||0)+1});let best=null,bn=0;for(const t of MOL_TPL){if(t.geo==='diamond'&&(st.P<5e9||st.T<800||st.T>5e3))continue;const n=Object.values(t.f).reduce((s,v)=>s+v,0);if(n<=bn)continue;let ok=true;for(const z in t.f)if((c[z]||0)<t.f[z]){ok=false;break}if(ok){best=t;bn=n}}
 const c6=c[6]||0,c1=c[1]||0;
 if(c6>=24&&c6%6===0){const q=c6/6,s=Math.round(Math.sqrt(q));if(s>=2&&s*s===q&&c1===6*s&&(c6+c1)>bn){best={name:s===2?'Coronène':s===3?'Circumcoronène':'Feuillet graphénique',f:{6:c6,1:c1},geo:'honey',s,desc:s===2?'Coronène : 7 cycles benzéniques accolés en fleur — PAH symétrique, aromatique.':s===3?'Circumcoronène : 19 cycles benzéniques accolés — grande nappe hexagonale.':'Îlot graphénique : '+(3*s*s-3*s+1)+' cycles benzéniques accolés.'};bn=c6+c1}}
+if(c6>=24&&c6%6===0&&c1===0){const q=c6/6,s=Math.round(Math.sqrt(q));if(s>=2&&s*s===q&&c6>bn){best={name:'Feuillet de graphite',f:{6:c6},geo:'honey',s,desc:'À pression ambiante le carbone pur forme des nappes hexagonales sp² (graphite) — le réseau sp³ du diamant ne survit que sous très haute pression.'};bn=c6}}
 return best}
 const HONEY=new Map();
 function honeyGen(s){if(HONEY.has(s))return HONEY.get(s);
@@ -411,12 +428,17 @@ else if(t.geo==='honey'){const CH=by[6],HH=by[1]||[],G=honeyGen(t.s);
 G.edges.forEach(([i,j])=>link(CH[i],CH[j],G.dbl.has(i+':'+j)?2:1));
 G.bound.forEach((ci,k)=>{if(HH[k])link(CH[ci],HH[k],1)})}}
 function solve(at){
+    const pd0=new Map(at.map(a=>[a,(a.bonds||[]).length])),pc0=new Map(at.map(a=>[a,a]));
+    const pf0=x=>{let r=x;while(pc0.get(r)!==r)r=pc0.get(r);pc0.set(x,r);return r};
+    at.forEach(a=>(a.bonds||[]).forEach(b=>{const o=b.a===a?b.b:b.a;if(pc0.has(o)){const ra=pf0(a),rb=pf0(o);if(ra!==rb)pc0.set(rb,ra)}}));
+    const needAct=(A,B)=>(pd0.get(A)||0)>0&&(pd0.get(B)||0)>0&&pf0(A)!==pf0(B);
+    PEND.length=0;
     at.forEach(a=>{if(a.autoQ&&!a.userQ){a.q=0;a.autoQ=false}a.bonds=[];a.radical=0;a.free=false;a.ionized=false});
     const tr=autoIon(at),mg=[],tp=tplMatch(at);
     let mols=null;
     if(tp){const need={...tp.f},sel=[],rest=[];
     at.forEach(a=>{if(a.q===0&&(need[a.Z]||0)>0){need[a.Z]--;sel.push(a)}else rest.push(a)});
-    if(rest.every(a=>K[a.Z]==='noble')){
+    if(tp.geo==='diamond'?rest.every(a=>K[a.Z]==='noble'||a.Z===6):rest.every(a=>K[a.Z]==='noble')){
     at.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>!sel.includes(y))});
     tplEdges(sel,tp,mg);
     const c={};sel.forEach(a=>c[a.Z]=(c[a.Z]||0)+1);const hc=c[6]!==undefined;
@@ -425,10 +447,12 @@ function solve(at){
     at=rest}}
     const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
-    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);const hc2=x=>isM(x.Z)?mcap(x.Z):Math.max(cap(x.Z),HVEN[x.Z]||0),os=x=>x.bonds.reduce((t,b2)=>t+b2.order,0);if(j>i&&os(a)<hc2(a)&&os(B)<hc2(B)){rem.set(a,Math.max(0,rem.get(a)-1));rem.set(B,Math.max(0,rem.get(B)-1));const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
+    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);const hc2=x=>isM(x.Z)?mcap(x.Z):Math.max(cap(x.Z),HVEN[x.Z]||0),os=x=>x.bonds.reduce((t,b2)=>t+b2.order,0);if(j>i&&os(a)<hc2(a)&&os(B)<hc2(B)&&canBond(a,B)){rem.set(a,Math.max(0,rem.get(a)-1));rem.set(B,Math.max(0,rem.get(B)-1));const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
     const g=greedyE(cov,cov.map(a=>rem.get(a)));
-    g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j],d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
+    g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j];if(!canBond(A,B))return;
+    if(needAct(A,B)&&st.T<Tact(Math.min(A.Z,B.Z),Math.max(A.Z,B.Z))){PEND.push({a:A,b:B,ta:Tact(Math.min(A.Z,B.Z),Math.max(A.Z,B.Z))});return}
+    const d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     cov.forEach((a,i)=>a.radical=g.r[i]);
     cov.forEach(a=>{const bs=a.bonds.reduce((s,b2)=>s+b2.order,0);if(bs>cap(a.Z)&&!a.userQ&&!a.q&&a.Z!==1){const sh=shells(a.Z),ks=Object.keys(sh).map(Number),ve=sh[Math.max(...ks)]||0,lo=ve-bs,hasH=a.bonds.some(b2=>(b2.a===a?b2.b:b2.a).Z===1);let nb;if(a.Z<=9)nb=2*Math.max(0,4-bs);else nb=lo>0&&lo%2?lo-(hasH?1:0):Math.max(0,lo);const fc=ve-nb-bs;if(fc){a.q=fc;a.autoQ=true}if(a.Z>9&&lo>0&&lo%2&&!hasH)a.radical=Math.max(a.radical,1)}});
     const g2=multi(met.map(a=>rem.get(a)));
@@ -522,16 +546,55 @@ async function fetchMolInfo(formula) {
     return result;
 }
 
+
+/* ===== PARTICULES ÉLÉMENTAIRES & NUCLÉAIRE ===== */
+const PARTS=[
+{id:1000,s:'G',n:'Graviton',m:'0 (hypothétique)',q:0,c:'#b39bff',k:'grav',rs:.26,life:12,d:'Quantum hypothétique de la gravitation : spin 2, sans masse. Il courbe l\'espace-temps : ici il attire faiblement la matière autour de lui avant de s\'échapper.'},
+{id:1001,s:'γ',n:'Photon',m:'0',q:0,c:'#fff3b0',k:'phot',rs:.16,life:14,d:'Quantum de lumière, vecteur de la force électromagnétique. Il file en ligne droite et est absorbé au contact de la matière (excitation électronique).'},
+{id:1002,s:'g',n:'Gluon',m:'0',q:0,c:'#9fef9f',k:'glu',rs:.18,life:9,d:'Vecteur de l\'interaction forte. Porteur de la charge de couleur, il colle les quarks entre eux (confinement) : jamais libre bien longtemps.'},
+{id:1003,s:'u',n:'Quark up',m:'2,3 MeV',q:.67,c:'#ff5b4b',k:'quark',rs:.14,life:0,d:'Quark up : charge +⅔. Deux u et un d forment un proton ; un u et deux d forment un neutron. Confinement : jamais observé libre.'},
+{id:1004,s:'d',n:'Quark down',m:'4,8 MeV',q:-.33,c:'#4aa3ff',k:'quark',rs:.14,life:0,d:'Quark down : charge −⅓. Avec deux quarks up il forme un proton ; avec un up, un neutron.'},
+{id:1005,s:'e⁻',n:'Électron',m:'0,511 MeV',q:-1,c:'#63d9ff',k:'elec',rs:.12,life:0,d:'Lepton de la première famille, charge −1 : PARTICULE ÉLÉMENTAIRE, ponctuelle, sans structure interne (contrairement aux nucléons, pas de quarks).'},
+{id:1006,s:'e⁺',n:'Positron',m:'0,511 MeV',q:1,c:'#ffb0b0',k:'pos',rs:.12,life:0,d:'L\'antiparticule de l\'électron. Rencontre un électron → annihilation totale en deux photons de 511 keV.'},
+{id:1007,s:'ν',n:'Neutrino',m:'< 0,8 eV',q:0,c:'#d8fff4',k:'nu',rs:.09,life:11,d:'Neutrino électronique : quasi sans masse et sans charge, il traverse la matière (et la Terre entière) sans presque jamais interagir.'},
+{id:1008,s:'μ⁻',n:'Muon',m:'105,7 MeV',q:-1,c:'#c9a0ff',k:'mu',rs:.15,life:3.5,d:'Lepton lourd, le « frère massif » de l\'électron. Instable : il se désintègre en électron + 2 neutrinos (demi-vie 2,2 µs au repos).'},
+{id:1009,s:'p⁺',n:'Proton',m:'938,3 MeV',q:1,c:'#ff7a5c',k:'prot',rs:.2,life:0,d:'Noyau d\'hydrogène : 2 quarks up + 1 down liés par des gluons. C\'est lui qui définit le numéro atomique Z d\'un élément.'},
+{id:1010,s:'n⁰',n:'Neutron',m:'939,6 MeV',q:0,c:'#a8c8ff',k:'neut',rs:.2,life:40,d:'Nucléon neutre : 1 up + 2 down. Libre, il se désintègre en β⁻ (demi-vie ≈ 15 min). Capturé par un noyau, il crée des isotopes — et fait exploser les noyaux fissiles.'},
+{id:1011,s:'W',n:'Boson W',m:'80,4 GeV',q:1,c:'#ffd166',k:'w',rs:.3,life:2,d:'Boson vecteur de l\'interaction faible : le SEUL capable de changer la saveur des quarks (désintégrations β, fusion p+p). Sa masse élevée rend la force faible... faible et courte.'},
+{id:1012,s:'Z⁰',n:'Boson Z',m:'91,2 GeV',q:0,c:'#ffd166',k:'z',rs:.3,life:2,d:'Boson vecteur neutre de l\'interaction faible. Découvert au CERN en 1983 ; il se désintègre en paires leptons/antileptons.'},
+{id:1013,s:'H',n:'Boson de Higgs',m:'125,25 GeV',q:0,c:'#ffe9a8',k:'higgs',rs:.32,life:2.5,d:'Quantum du champ de Higgs : c\'est l\'interaction avec ce champ qui donne leur masse aux particules élémentaires. Découvert en 2012 ; se désintègre en deux photons.'}
+];
+const PARTBY={};PARTS.forEach(p=>PARTBY[p.id]=p);
+/* isotopes stables : Z -> liste des N (neutrons) stables ; LONG = radio-isotopes à demi-vie géologique, traités comme stables */
+const ISN={1:[0,1],2:[1,2],3:[3,4],4:[5,6],5:[5,6],6:[6,7],7:[7,8],8:[8,9,10],9:[9,10],10:[10,11,12],11:[12],12:[12,13,14],13:[13,14],14:[14,15,16],15:[15,16,17],16:[16,17,18,19,20],17:[18,20],18:[18,20,22],19:[20],20:[20,22,23,24,25,26],21:[24],22:[24,25,26,27],23:[27,28],24:[26,28,29,30],25:[30],26:[28,30,31,32],27:[30,32],28:[30,32,33,34,35,36],29:[34,36],30:[34,36,37,38,40],31:[38,40],32:[38,40,41],33:[40,42],34:[40,42,43,44,46],35:[44,46],36:[44,46,47,48,50],37:[48],38:[48,49,50],39:[50],40:[50,51,52,53,54],41:[52],42:[52,53,54,55,56,58],44:[56,58,59,60,61,62,66],45:[58],46:[58,60,61,62,64],47:[60],48:[62,64,65,66],50:[62,64,65,66,67,68,69,70,72,74],51:[70,72],52:[68,70,71,72,73,74],53:[72,74],54:[70,72,74,75,76,77,78,80,82],55:[78],56:[74,76,78,79,80,81,82],57:[80],58:[78,80,82,84],59:[82],60:[82,84,85],62:[82,90,92],63:[90],64:[88,90,92,94],65:[90],66:[94,96,97,98],67:[94],68:[94,96,98,99,100,102],69:[98],70:[98,100,101,102,103,104,106],71:[96],72:[104,105,106,107,108],73:[108],74:[106,108,110,112],75:[112],76:[112,113,114,115,116,118],77:[114,116],78:[114,115,116,118,120],79:[118],80:[116,118,119,120,121,122,124],81:[122,124],82:[122,124,125,126]};
+const LONG={6:[8],19:[21],37:[50],49:[66],52:[80],83:[126],90:[142],92:[143,146],94:[150]};
+const FISS={92:[141,143],94:[145,147]};
+const isStable=(z,A)=>{const N=A-z;if((LONG[z]||[]).includes(N))return true;const a=ISN[z];return a?a.includes(N):false};
+/* nucléides non liés : jamais formables (diproton ²He, ⁸Be, ⁵He, ⁵Li...) */
+const UNB={2:[2,5,8,9],3:[4,5],4:[4,5]};
+/* énergie de liaison nucléaire réelle (MeV) pour les noyaux clés, sinon Bethe-Weizsäcker */
+const EAB={101:0,102:2.22,103:8.48,203:7.72,204:28.3,306:31.99,307:39.24,409:58.16,612:92.16,816:127.6,2656:492.3,9435:1783.9,9438:1801.7};
+const nucE=(z,A)=>{const v=EAB[z*100+A];return v!==undefined?v:Math.max(0,bpn(z,A))*A};
+/* liaisons interdites temporairement après une casse (ou une dissociation thermique) */
+const coolP=new Map();
+const coolSet=(A,B,t)=>{const now=performance.now()/1000,tt=t||7;if(!coolP.has(A))coolP.set(A,new Map());coolP.get(A).set(B,now+tt);if(!coolP.has(B))coolP.set(B,new Map());coolP.get(B).set(A,now+tt)};
+const canBond=(A,B)=>{const e=coolP.get(A);if(!e)return true;const t=e.get(B);if(t===undefined)return true;const now=performance.now()/1000;if(now<t)return false;
+const d=A.pos&&B.pos?A.pos.distanceTo(B.pos):0;if(d>(A.Rv+B.Rv)*2.4){e.set(B,now+3);return false}e.delete(B);return true};
+/* barrière d'activation : Ea ≈ 18 % de l'énergie de liaison, T d'allumage = Ea/(R·14) */
+const Tact=(za,zb)=>1.55*pE(za<zb?za:zb,za<zb?zb:za);
+let PEND=[];
 /* ===== UI ===== */
 function toast(m,k){const d=document.createElement('div');d.className='tm '+(k||'');d.textContent=m;$('toast').appendChild(d);setTimeout(()=>{d.style.transition='opacity .6s';d.style.opacity=0;setTimeout(()=>d.remove(),650)},3400);while($('toast').children.length>3)$('toast').firstChild.remove()}
 let addFn=()=>{};let addQ=[],addT=0;
-for(let z=1;z<=118;z++){const b=document.createElement('button');b.className='pe';b.style.gridRow=P[z][0];b.style.gridColumn=P[z][1];b.style.setProperty('--cc',CATS[K[z]][1]);b.style.borderColor=CATS[K[z]][1]+'66';b.title=z+' · '+NAM[z]+' · clic droit : injecter en nombre';b.innerHTML='<i>'+z+'</i><b>'+SYM[z]+'</b>';b.onclick=()=>addFn(z);
+for(let z=1;z<=118;z++){const b=document.createElement('button');b.className='pe';b.style.gridRow=P[z][0];b.style.gridColumn=P[z][1];b.style.setProperty('--cc',CATS[K[z]][1]);b.style.borderColor=CATS[K[z]][1]+'66';b.title=z+' · '+NAM[z]+' · clic droit : injecter en nombre';b.innerHTML='<i>'+z+'</i><b>'+SYM[z]+'</b><span class="xi">'+NAM[z]+' · '+MAS[z]+' u</span>';b.onclick=()=>addFn(z);
 b.oncontextmenu=e=>{e.preventDefault();if(!st.edit){toast('👁 Mode spectateur : passez en mode éditeur pour injecter','warn');return}
 const n=parseInt(prompt('Combien d\'atomes de '+NAM[z]+' ('+SYM[z]+') à injecter ?','10'),10);if(!Number.isFinite(n)||n<1)return;
 const k=Math.min(n,1000);for(let i=0;i<k;i++)addQ.push(z);addT=.3;
 toast('⏳ Injection progressive : '+k+' × '+SYM[z]+' (1 toutes les 0,3 s)'+(n>k?' (limité à 1000)':''),'ok')};
 $('ptG').appendChild(b)}
 [[6,'57-71'],[7,'89-103']].forEach(([r,t])=>{const m=document.createElement('div');m.className='mk';m.textContent=t;m.style.gridRow=r;m.style.gridColumn=3;$('ptG').appendChild(m)});
+PARTS.forEach(p=>{const b=document.createElement('button');b.className='pe pp';b.style.gridRow=1;b.style.gridColumn=2+(p.id-1000);b.style.setProperty('--cc',p.c);b.style.borderColor=p.c+'88';b.title=p.n+' — '+p.d;
+b.innerHTML='<i>'+(p.q?String(p.q).replace('0.67','+⅔').replace('-0.33','−⅓').replace('1','+1').replace('-1','−1'):'0')+'</i><b>'+p.s+'</b><span class="xi">'+p.n+' · '+p.m+'</span>';b.onclick=()=>addFn(p.id);$('ptG').appendChild(b)});
 if(innerHeight<780||coarse)$('pt').classList.add('closed');$('ptTg').onclick=()=>$('pt').classList.toggle('closed');
 
 /* ===== SHADERS ===== */
@@ -631,7 +694,7 @@ p[i*3]=Math.cos(th)*r;p[i*3+1]=y;p[i*3+2]=Math.sin(th)*r},{sz:.11,al:.5,sp:.12,m
 const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const sphG=new THREE.SphereGeometry(1,48,32),cylG=new THREE.CylinderGeometry(.03,.03,1,8,1,true),lensG=new THREE.SphereGeometry(.5,16,12);
 const lensM=new THREE.ShaderMaterial({uniforms:{uK:U.uK},vertexShader:LN_V,fragmentShader:LN_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-const bondM=['#7cd6ff','k','a'].map(()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+const bondM=['#7cd6ff','k','a','#ffd9a0'].map(()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 bondM.push(new THREE.MeshBasicMaterial({color:'#b9c6d4',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 const spM=new THREE.ShaderMaterial({uniforms:{uPS:U.uPS},vertexShader:SP_V,fragmentShader:SP_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const ringM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -639,7 +702,7 @@ const atoms=[];let bonds=[],mols=[],sel=null,simT=0;
 function refreshPhys(){st.qgp=st.T>1.2e12;st.plas=st.T>1e5;mols.forEach(m=>m.phys=molState(m));if(typeof updTP==='function')updTP()}
 function saveMolecules() {
     try {
-        const data = atoms.map(A => ({ Z: A.Z, q: A.q, home: A.home.toArray() }));
+        const data = atoms.map(A => ({ Z: A.Z, q: A.q, A: A.A, home: A.home.toArray() }));
         localStorage.setItem('atomos_molecules', JSON.stringify(data));
     } catch (e) { console.warn("Save failed", e); }
 }
@@ -653,7 +716,7 @@ function loadMolecules() {
             atoms.slice().forEach(A => { dispose(A.group); scene.remove(A.group); atoms.splice(atoms.indexOf(A), 1); });
             sel = null; follow = null; $('bLock').classList.remove('on');
             data.forEach(item => {
-                const A = createAtom(item.Z);
+                const A = createAtom(item.Z, item.A);
                 A.q = item.q;
                 A.home.fromArray(item.home);
                 A.pos.copy(A.home);
@@ -761,7 +824,11 @@ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32Bu
 A.cloud=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{uT:U.uT,uPS:U.uPS,uA:U.uA,uB:U.uB},vertexShader:AT_V,fragmentShader:PT_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));A.cloud.frustumCulled=false;A.group.add(A.cloud);
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)*3),3));sg.setAttribute('aW',new THREE.Float32BufferAttribute(new Float32Array(Math.max(1,A.spk.length)),1));
 A.sp=new THREE.Points(sg,spM);A.sp.frustumCulled=false;A.group.add(A.sp);A.sp.geometry.setDrawRange(0,A.spk.length)}
-function createAtom(Z){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],mb:[],radical:0,free:false,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
+function createAtom(Z,Av){const A={Z,q:0,userQ:false,autoQ:false,vq:0,bonds:[],mb:[],radical:0,free:false,A:Av||Math.round(MAS[Z]),radAt:0,local:new V3(),lpDirs:[],pos:new V3(),home:new V3(),group:new THREE.Group(),placed:false};scene.add(A.group);build(A);atoms.push(A);return A}
+
+/* mode de désintégration d'un isotope instable */
+const decayMode=(z,A)=>{if(isStable(z,A))return null;if(z>=84)return 'a';const N=A-z,arr=ISN[z];if(!arr)return N>z?'b-':'b+';const m=arr.reduce((t,v)=>t+v,0)/arr.length;return N>m?'b-':'b+'};
+const radDelay=(z,A)=>{const N=A-z,arr=ISN[z];let dmin=2;if(arr)dmin=Math.min(...arr.map(v=>Math.abs(v-N)));return 3+9*Math.min(dmin,3)+Math.random()*8};
 /* VSEPR */
 const nz=a=>new V3(...a).normalize();
 const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],7:[[0,1,0],[0,-1,0],[1,0,0],[.309,0,.951],[-.809,0,.588],[-.809,0,-.588],[.309,0,-.951]]};
@@ -881,14 +948,18 @@ function deselect(){
   sel=null;follow=null;$('bLock').classList.remove('on');
   $('molPanel').style.display='none';
   $('iS').textContent='—';$('iN').textContent='Sélectionnez un atome';$('iC').textContent='—';$('iC').style.color='';
-  ['iZ','iM','iP','iNn','iE','iV','iEN','iB','iL','iCf'].forEach(k=>$(k).textContent='—');
+  ['iZ','iM','iP','iNn','iE','iV','iEN','iB','iL','iCf','iIso'].forEach(k=>$(k).textContent='—');
   $('iQ').textContent='0';$('iDesc').textContent='—';ui();
 }
 
 function select(A){sel=A;
   if(A && follow)follow={A,off:new V3(),lastPos:A.pos.clone()};
   else if(!A){deselect();return}
-  const Nn=Math.max(0,Math.round(MAS[A.Z])-A.Z);props(A);
+  if(!A.A)A.A=Math.round(MAS[A.Z]);props(A);
+  const Nn=Math.max(0,A.A-A.Z);
+  const stN=isStable(A.Z,A.A),dc=decayMode(A.Z,A.A);
+  $('iIso').textContent=sup(A.A)+SYM[A.Z]+' · '+(stN?'stable':dc==='a'?'radioactif α':dc==='b-'?'radioactif β⁻':'radioactif β⁺');
+  $('iIso').style.color=stN?'':'#ff9aa5';
   
   const mol = mols.find(m => m.members.includes(A));
   if (mol && mol.members.length > 1) {
@@ -924,7 +995,7 @@ function select(A){sel=A;
 
   $('iS').textContent=SYM[A.Z]+(A.q?qs(A.q):'');$('iN').textContent=NAM[A.Z].toUpperCase();$('iC').textContent=CATS[K[A.Z]][0];$('iC').style.color=CATS[K[A.Z]][1];
   $('iZ').textContent=A.Z;$('iM').textContent=MAS[A.Z];$('iP').textContent=A.Z;$('iNn').textContent=Nn;$('iE').textContent=A.Z-A.q;$('iQ').textContent=qs(A.q);$('iV').textContent=A.nv+' · '+A.ve+' e⁻';$('iEN').textContent=ENS[A.Z]||'—';
-  $('iB').textContent=bpn(A.Z,Math.max(1,Math.round(MAS[A.Z]))).toFixed(2)+' MeV';$('iL').textContent=A.q?'ion '+Math.abs(A.q):(cap(A.Z)||'0');$('iCf').textContent=econf(A.Z-A.q);
+  $('iB').textContent=(nucE(A.Z,A.A)/A.A).toFixed(2)+' MeV/nucléon';$('iL').textContent=A.q?'ion '+Math.abs(A.q):(cap(A.Z)||'0');$('iCf').textContent=econf(A.Z-A.q);
   $('iDesc').textContent=DESC[A.Z]||'—';
   ui()}
 
@@ -935,6 +1006,7 @@ function bondManual(A,B){
   const va=isM(A.Z)?mcap(A.Z):cap(A.Z),vb=isM(B.Z)?mcap(B.Z):cap(B.Z);
   if(va<=0||vb<=0||A.mb.length>=va||B.mb.length>=vb)return'sat';
   A.mb.push(B);B.mb.push(A);
+  if(coolP.has(A)){coolP.get(A).delete(B)}if(coolP.has(B)){coolP.get(B).delete(A)}
   const res=solve(atoms);
   if(A.q||B.q){A.mb=A.mb.filter(x=>x!==B);B.mb=B.mb.filter(x=>x!==A);solve(atoms);return'ion'}
   const m=res.mols.find(m=>m.members.includes(A));
@@ -947,6 +1019,7 @@ function bondManual(A,B){
   return'ok';
 }
 addFn=z=>{
+  if(z>=1000){spawnPart(z,ctl.target.clone().add(new V3(gs()*3,gs()*2,gs()*3)));return}
   const A=createAtom(z);
   resolve();
   const m=mols.find(m=>m.members.includes(A));
@@ -975,6 +1048,7 @@ function dropAtom(A){
   let best=null,bd=1e9;
   atoms.forEach(B=>{if(B===A)return;const d=A.pos.distanceTo(B.pos);if(d<bd){bd=d;best=B}});
   if(!best||bd>=(A.Rv+best.Rv)*.95)return;
+  if(st.fuse){tryFusion(A,best,true);return}
   const r=bondManual(A,best);
   if(r==='ok')toast('✓ Liaison forcée '+SYM[A.Z]+'–'+SYM[best.Z],'ok');
   else if(r==='sat')toast('⚠ '+SYM[best.Z]+' ne peut pas former de liaison (valence nulle ou saturée)','warn');
@@ -982,6 +1056,143 @@ function dropAtom(A){
   else if(r==='ion')toast('⚠ Ions : les transferts d\'électrons sont gérés automatiquement','warn');
   else toast('⚠ Molécule impossible : au-delà de '+SYM[A.Z]+sub(HOMO_MAX[A.Z]||2),'err');
 }
+
+/* ===== particules élémentaires : moteur (spawn, interactions, désintégrations) ===== */
+const parts=[];let dragP=null;
+function flashFx(p){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xfff3b0,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.copy(p);s.scale.setScalar(.5);scene.add(s);
+let t=0;const an=()=>{t+=.05;s.scale.setScalar(.5+t*8);s.material.opacity=.9*(1-t);if(t<1)requestAnimationFrame(an);else{scene.remove(s);s.material.dispose()}};an()}
+function spawnPart(id,pos){if(parts.length>=80){toast('⚠ 80 particules max dans la chambre','err');return null}
+const d=PARTBY[id];if(!d)return null;
+const g=new THREE.Group();g.position.copy(pos||ctl.target.clone().add(new V3(gs()*4,gs()*2,gs()*4)));
+const core=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:d.c,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));core.scale.setScalar(d.rs);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:d.c,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(d.rs*8);
+const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.font='600 40px JetBrains Mono,monospace';x.textAlign='center';x.textBaseline='middle';x.fillStyle=d.c;x.shadowColor=d.c;x.shadowBlur=12;x.fillText(d.s,48,50);
+const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));lab.scale.setScalar(Math.max(1.1,d.rs*5));
+const pick=new THREE.Mesh(new THREE.SphereGeometry(Math.max(d.rs*2.4,.4),8,6),new THREE.MeshBasicMaterial({visible:false}));
+g.add(core,glow,lab,pick);scene.add(g);
+const P={id,d,g,core,glow,lab,pick,v:new V3((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3),age:0,decay:d.life?d.life*(.6+Math.random()*.8):0};
+pick.userData.part=P;parts.push(P);return P}
+function killPart(P){scene.remove(P.g);const i=parts.indexOf(P);if(i>=0)parts.splice(i,1)}
+function decayPart(P){const p=P.g.position.clone(),id=P.id;killPart(P);
+if(id===1010){spawnPart(1009,p);const e=spawnPart(1005,p);if(e)e.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);toast('β⁻ : n⁰ → p⁺ + e⁻ + ν̄ (demi-vie ≈ 15 min)','ok')}
+else if(id===1008){const e=spawnPart(1005,p);if(e)e.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);spawnPart(1007,p);toast('μ⁻ → e⁻ + ν + ν̄','ok')}
+else if(id===1011){const e=spawnPart(1006,p);if(e)e.v.set(gs()*4,gs()*4,gs()*4);spawnPart(1007,p);toast('W → e + ν (interaction faible)','ok')}
+else if(id===1012){const e=spawnPart(1005,p),ep=spawnPart(1006,p);if(e)e.v.set(gs()*5,gs()*5,gs()*5);if(ep)ep.v.set(gs()*5,gs()*5,gs()*5);toast('Z⁰ → e⁻ + e⁺','ok')}
+else if(id===1013){spawnPart(1001,p.clone().add(new V3(.6,0,0)));spawnPart(1001,p.clone().add(new V3(-.6,0,0)));flashFx(p);toast('Higgs → γ + γ (125,25 GeV)','ok')}}
+function assembHadron(trio){const pu=trio.filter(q=>q.id===1003).length,pd=trio.filter(q=>q.id===1004).length,p0=trio[0].g.position.clone();
+trio.forEach(killPart);
+if(pu===2&&pd===1){const A=createAtom(1,1);A.q=1;A.pos.copy(p0);A.home.copy(p0);A.placed=true;build(A);props(A);resolve(true);select(A);toast('✓ Confinement : u + u + d → proton (¹H⁺)','ok')}
+else{spawnPart(1010,p0);toast('✓ Confinement : u + d + d → neutron','ok')}}
+function fuseInto(A,za,Aa){const Zr=A.Z+za,Ar=A.A+Aa;
+if(Zr>118){toast('⚠ Z = '+Zr+' : au-delà de l\'oganesson','err');return false}
+if((UNB[Zr]||[]).includes(Ar)){toast('⚠ '+sup(Ar)+SYM[Zr]+' : nucléide non lié (dissociation immédiate)','err');return false}
+const dE=nucE(Zr,Ar)-nucE(A.Z,A.A)-nucE(za,Aa);
+if(dE<=0){toast('⚠ Fusion endothermique (ΔE = '+dE.toFixed(2)+' MeV) : impossible','err');return false}
+A.Z=Zr;A.A=Ar;if(za===1)A.q+=1;A.radAt=0;
+build(A);props(A);resolve(true);flashFx(A.pos);
+toast('☀ Capture : '+sup(Ar)+SYM[Zr]+' · ΔE = +'+dE.toFixed(2)+' MeV','ok');return true}
+function tryFusion(A,B,manual){
+if(A.Z===1&&B.Z===1&&A.A===1&&B.A===1){
+if(st.T<4e6&&!manual){toast('⚠ Fusion p+p : T ≥ 4 MK requise (actuellement '+fmtT(st.T)+')','err');return false}
+const tgt=A;remove(B);tgt.A=2;build(tgt);props(tgt);
+const ep=spawnPart(1006,tgt.pos.clone().add(new V3(1.5,1,0)));if(ep)ep.v.set(gs()*5,gs()*5,gs()*5);
+spawnPart(1007,tgt.pos);
+flashFx(tgt.pos);resolve(true);toast('☀ Fusion p+p : ¹H+¹H → ²H⁺ + e⁺ + ν · +0,42 MeV','ok');return true}
+if(A.Z===2&&B.Z===2&&A.A===3&&B.A===3){
+if(st.T<1e7&&!manual){toast('⚠ Fusion ³He : T ≥ 10 MK requise','err');return false}
+const tgt=A;remove(B);tgt.A=4;
+for(let i=0;i<2;i++){const pp=spawnPart(1009,tgt.pos.clone().add(new V3(i?1.5:-1.5,.8,0)));if(pp)pp.v.set(gs()*6,gs()*6,gs()*6)}
+flashFx(tgt.pos);resolve(true);toast('☀ Fusion ³He : ³He+³He → ⁴He + 2 p⁺ · +12,9 MeV','ok');return true}
+if(A.Z===2&&B.Z===2&&A.A===4&&B.A===4){
+const C3=atoms.find(X=>X!==A&&X!==B&&X.Z===2&&X.A===4&&X.pos.distanceTo(A.pos)<4);
+if(!C3){toast('⚠ ⁸Be est instable : la fusion de 2 ⁴He exige le triple alpha (3 ⁴He, T ≥ 100 MK)','err');return false}
+if(st.T<1e8&&!manual){toast('⚠ Triple alpha : T ≥ 100 MK requise','err');return false}
+remove(B);remove(C3);A.Z=6;A.A=12;build(A);props(A);
+flashFx(A.pos);resolve(true);toast('☀ Triple alpha : 3 ⁴He → ¹²C · +7,27 MeV','ok');return true}
+const Zt=A.Z+B.Z,At=A.A+B.A;
+if(Zt>118){toast('⚠ Z = '+Zt+' : au-delà de l\'oganesson','err');return false}
+if((UNB[Zt]||[]).includes(At)){toast('⚠ '+sup(At)+SYM[Zt]+' : nucléide non lié','err');return false}
+const tq=8e6*A.Z*B.Z/(Math.cbrt(A.A)+Math.cbrt(B.A));
+if(!manual&&st.T<tq){toast('⚠ Barrière coulombienne : T ≥ '+fmtT(tq)+' requise (actuellement '+fmtT(st.T)+')','err');return false}
+const dE=nucE(Zt,At)-nucE(A.Z,A.A)-nucE(B.Z,B.B);
+if(dE<=0){toast('⚠ Fusion endothermique (ΔE = '+dE.toFixed(2)+' MeV) : impossible','err');return false}
+const tgt=A.A>=B.A?A:B,o=tgt===A?B:A,oZ=o.Z,oA=o.A;
+tgt.q+=o.q;tgt.Z=Zt;tgt.A=At;tgt.radAt=0;build(tgt);props(tgt);remove(o);resolve(true);flashFx(tgt.pos);
+toast('☀ Fusion : '+sup(oA)+SYM[oZ]+' + '+sup(tgt.A-oA)+SYM[tgt.Z-Zt+o.Z<1?1:oZ]+' → '+sup(At)+SYM[Zt]+' · ΔE = +'+dE.toFixed(2)+' MeV','ok');return true}
+function fission(A){const Z=A.Z,At=A.A;let best=null;
+for(let A1=Math.ceil(At*.36);A1<=Math.floor(At*.64);A1++){const A2=At-A1-2;
+for(let Z1=Math.max(1,Z-9);Z1<=Math.min(Z+9,117);Z1++){const Z2=Z-Z1;if(Z2<1||Z2>118)continue;
+if((UNB[Z1]||[]).includes(A1)||(UNB[Z2]||[]).includes(A2))continue;
+const dE=nucE(Z1,A1)+nucE(Z2,A2)-nucE(Z,At);
+if(!best||dE>best.dE)best={Z1,A1,Z2,A2,dE}}}
+if(!best||best.dE<=0){toast('⚠ Fission défavorable pour '+sup(At)+SYM[Z],'err');return false}
+const d0=A.pos.clone();
+A.Z=best.Z1;A.A=best.A1;A.radAt=0;build(A);props(A);
+const B=createAtom(best.Z2,best.A2);B.pos.copy(d0).add(new V3(3.5,1.2,0));B.home.copy(B.pos);B.placed=true;
+[1,-1].forEach(s2=>{const n=spawnPart(1010,d0.clone().add(new V3(0,s2*2,0)));if(n)n.v.set(gs()*6,s2*4,gs()*6)});
+flashFx(d0);resolve(true);
+toast('☢ Fission : '+sup(At)+SYM[Z]+' → '+sup(best.A1)+SYM[best.Z1]+' + '+sup(best.A2)+SYM[best.Z2]+' + 2 n⁰ · +'+best.dE.toFixed(1)+' MeV','ok')}
+function decayAtom(A){const dc=decayMode(A.Z,A.A);if(!dc)return;const p=A.pos.clone();
+if(dc==='a'){A.Z=Math.max(1,A.Z-2);A.A=Math.max(A.Z,A.A-4);A.q-=2;const he=createAtom(2,4);he.q=2;he.pos.copy(p).add(new V3(2.5,1.5,0));he.home.copy(he.pos);he.placed=true;build(he);props(he);flashFx(p);toast('☢ α : '+sup(A.A)+SYM[A.Z]+' formé, ⁴He²⁺ émis','warn')}
+else if(dc==='b-'){A.Z++;const e=spawnPart(1005,p.clone().add(new V3(1.5,1,0)));if(e)e.v.set(gs()*5,gs()*5,gs()*5);spawnPart(1007,p);flashFx(p);toast('☢ β⁻ : '+sup(A.A)+SYM[A.Z]+' émet un électron','warn')}
+else{A.Z=Math.max(1,A.Z-1);const e=spawnPart(1006,p.clone().add(new V3(1.5,1,0)));if(e)e.v.set(gs()*5,gs()*5,gs()*5);spawnPart(1007,p);flashFx(p);toast('☢ β⁺ : '+sup(A.A)+SYM[A.Z]+' émet un positron','warn')}
+A.radAt=0;build(A);props(A);resolve(true)}
+function removeBond(A,o,b){const i=A.bonds.indexOf(b);if(i>=0)A.bonds.splice(i,1);const k=o.bonds.indexOf(b);if(k>=0)o.bonds.splice(k,1);A.mb=A.mb.filter(x=>x!==o);o.mb=o.mb.filter(x=>x!==A)}
+function chemTick(){const T=st.T;
+if(PEND.length){let fire=false;
+PEND=PEND.filter(P=>atoms.includes(P.a)&&atoms.includes(P.b)&&!P.a.bonds.some(x=>(x.a===P.a&&x.b===P.b)||(x.a===P.b&&x.b===P.a)));
+PEND.forEach(P=>{if(T>=P.ta&&Math.random()<Math.min(1,.4+(T/P.ta-1)*.4))fire=true});
+if(fire){resolve(true);toast('🔥 Activation thermique : réaction déclenchée ('+fmtT(T)+')','ok');return}}
+if(T>=4e6&&atoms.length>1&&atoms.length<260&&!drag&&!dragP){let best=null,bt=1e30;
+for(let i=0;i<atoms.length;i++)for(let j=i+1;j<atoms.length;j++){const A=atoms[i],B=atoms[j];
+if(A.bonds.some(x=>x.a===B||x.b===B))continue;
+const tq=8e6*A.Z*B.Z/(Math.cbrt(A.A)+Math.cbrt(B.A));if(tq<bt){bt=tq;best=[A,B]}}
+if(best&&st.T>=bt){tryFusion(best[0],best[1],false);return}}
+if(T<=900)return;
+const lad=atoms.filter(A=>A.bonds.length);if(!lad.length)return;
+const A=lad[Math.floor(Math.random()*lad.length)],b=A.bonds[Math.floor(Math.random()*A.bonds.length)];
+if(!b)return;const o=b.a===A?b.b:b.a,ta=Tact(Math.min(A.Z,o.Z),Math.max(A.Z,o.Z));
+if(b.fl==='lattice'){if(T>2e4&&Math.random()<.3){removeBond(A,o,b);coolSet(A,o);resolve(true);toast('🔥 Réseau ionique dissocié à '+fmtT(T),'warn')}}
+else if(T>6*ta&&Math.random()<Math.min(.85,(T/(6*ta)-1)*.3)){removeBond(A,o,b);coolSet(A,o);resolve(true);toast('🔥 Dissociation thermique : '+SYM[A.Z]+'–'+SYM[o.Z]+' à '+fmtT(T),'warn')}}
+function partsTick(dt){if(!parts.length)return;
+for(let i=parts.length-1;i>=0;i--){const P=parts[i];if(!parts.includes(P))continue;const p=P.g.position,k=P.d.k;P.age+=dt;
+if(P.decay&&P.age>P.decay){decayPart(P);continue}
+if(k==='phot'){P.v.setLength(26);const t=atoms.find(A=>A.pos.distanceTo(p)<A.Rv+.2);if(t){killPart(P);continue}}
+else if(k==='grav'){if(P.age>8)P.v.setLength(18);atoms.forEach(A=>{const d=A.pos.distanceTo(p);if(d<9&&d>.1)P.v.addScaledVector(T1.copy(A.pos).sub(p).normalize(),dt*5/d)})}
+else if(k==='glu'){let bp=null,bd=7;atoms.forEach(A=>{const d=A.pos.distanceTo(p);if(d<bd){bd=d;bp=A.pos.clone()}});if(bp)P.v.addScaledVector(bp.sub(p).normalize(),dt*22);else P.v.multiplyScalar(Math.max(0,1-dt*.8))}
+else if(k==='quark'){let nb=null,bd=4;parts.forEach(Q=>{if(Q!==P&&Q.d.k==='quark'){const d=Q.g.position.distanceTo(p);if(d<bd){bd=d;nb=Q}}});
+if(nb){const dir=T1.copy(nb.g.position).sub(p).normalize();
+if(bd>.55)P.v.addScaledVector(dir,dt*12);else P.v.addScaledVector(dir,-dt*9)}
+const trio=[];parts.forEach(Q=>{if(Q.d.k==='quark'&&Q.g.position.distanceTo(p)<1.1)trio.push(Q)});
+if(trio.length===3){const pu=trio.filter(q=>q.id===1003).length,pd=trio.filter(q=>q.id===1004).length;
+if((pu===2&&pd===1)||(pu===1&&pd===2)){assembHadron(trio);continue}}}
+else if(k==='elec'){const t=atoms.find(A=>A.q>0&&A.pos.distanceTo(p)<2.2);if(t){t.q--;build(t);props(t);killPart(P);resolve(true);toast('⚡ e⁻ capturé : '+(t.q===0?NAM[t.Z]+' neutre':SYM[t.Z]+qs(t.q)),'ok');continue}}
+else if(k==='pos'){const t=atoms.find(A=>A.q<0&&A.pos.distanceTo(p)<2.2);if(t){t.q++;build(t);props(t);killPart(P);resolve(true);continue}
+const e=parts.find(Q=>Q.id===1005&&Q.g.position.distanceTo(p)<1.2);if(e){flashFx(p);killPart(e);killPart(P);spawnPart(1001,p.clone().add(new V3(.6,.2,0)));spawnPart(1001,p.clone().add(new V3(-.6,-.2,0)));toast('💥 Annihilation e⁺ + e⁻ → 2 γ (2 × 511 keV)','ok');continue}}
+else if(k==='neut'){const t=atoms.find(A=>A.pos.distanceTo(p)<A.Rn*8+.8&&A.A<250);if(t){
+if(FISS[t.Z]&&FISS[t.Z].includes(t.A)){killPart(P);fission(t);continue}
+t.A++;if((UNB[t.Z]||[]).includes(t.A)){t.A--;P.v.set(gs()*8,gs()*8,gs()*8);toast('⚠ '+sup(t.A+1)+SYM[t.Z]+' : nucléide non lié, neutron réémis','warn')}
+else{build(t);props(t);killPart(P);resolve(true);const dc=decayMode(t.Z,t.A);toast('n⁰ capturé : '+sup(t.A)+SYM[t.Z]+(dc?' → radioactif '+(dc==='a'?'α':dc==='b-'?'β⁻':'β⁺'):' (stable)'),'ok');continue}}}
+else if(k==='prot'){const t=atoms.find(A=>A.Z<118&&A.A<300&&A.pos.distanceTo(p)<A.Rv+1.2);if(t&&fuseInto(t,1,1)){killPart(P);continue}}
+P.v.multiplyScalar(k==='phot'||k==='nu'?1:Math.max(0,1-dt*.35));
+p.addScaledVector(P.v,dt)}}
+function interactPart(P){const p=P.g.position;let best=null,bd=1e9;
+atoms.forEach(A=>{const d=A.pos.distanceTo(p);if(d<bd){bd=d;best=A}});
+if(!best||bd>best.Rv*1.2+.4)return;
+const k=P.d.k;
+if(k==='elec'){if(best.q>0){best.q--;build(best);props(best);killPart(P);resolve(true);toast('⚡ e⁻ capturé : '+(best.q===0?NAM[best.Z]+' neutre':SYM[best.Z]+qs(best.q)),'ok')}return}
+if(k==='pos'){if(best.q<0){best.q++;build(best);props(best);killPart(P);resolve(true);toast('⚡ e⁺ capturé : '+(best.q===0?NAM[best.Z]+' neutre':SYM[best.Z]+qs(best.q)),'ok')}return}
+if(k==='prot'){if(fuseInto(best,1,1))killPart(P);return}
+if(k==='neut'){if(best.A>=250)return;
+if(FISS[best.Z]&&FISS[best.Z].includes(best.A)){killPart(P);fission(best);return}
+best.A++;if((UNB[best.Z]||[]).includes(best.A)){best.A--;P.v.set(gs()*9,gs()*9,gs()*9);toast('⚠ '+sup(best.A+1)+SYM[best.Z]+' non lié : neutron réémis','warn');return}
+build(best);props(best);killPart(P);resolve(true);const dc=decayMode(best.Z,best.A);
+toast('n⁰ capturé : '+sup(best.A)+SYM[best.Z]+(dc?' (radioactif '+(dc==='a'?'α':dc==='b-'?'β⁻':'β⁺')+')':' (stable)'),'ok');return}
+if(k==='quark'){if(P.id===1003&&best.Z<118)best.Z++;else if(P.id===1004&&best.Z>1)best.Z--;else return;
+build(best);props(best);killPart(P);resolve(true);
+toast('⚡ Courant faible : quark '+(P.id===1003?'u (d→u)':'d (u→d)')+' → '+NAM[best.Z]+' ('+SYM[best.Z]+')','ok');return}
+if(k==='glu'||k==='phot'){killPart(P);toast(P.d.n+' absorbé','ok');return}
+if(k==='grav'){atoms.forEach(A=>{const d=A.home.distanceTo(p);if(d<9&&d>.05)A.home.addScaledVector(T1.copy(A.home).sub(p).normalize(),(9-d)*.15)});resolve(true);toast('🌊 Onde gravitationnelle : la matière est repoussée','ok');return}}
 canvas.addEventListener('pointerdown',e=>{
   downPos={x:e.clientX,y:e.clientY};downBtn=e.button;downT=performance.now();
   if(e.button!==0||drag||!st.edit)return;
@@ -996,9 +1207,22 @@ canvas.addEventListener('pointerdown',e=>{
     dragPlane.setFromNormalAndCoplanarPoint(dragDir.negate(),A.pos);
     ctl.enabled=false;
     canvas.setPointerCapture(e.pointerId);
+  }else{
+    const hp=ray.intersectObjects(parts.map(P=>P.pick),false);
+    if(hp.length){
+      const P=hp[0].object.userData.part;
+      dragP={P,moved:false,x:e.clientX,y:e.clientY};
+      camera.getWorldDirection(dragDir);
+      dragPlane.setFromNormalAndCoplanarPoint(dragDir.negate(),P.g.position);
+      ctl.enabled=false;
+      canvas.setPointerCapture(e.pointerId);
+    }
   }
 });
 canvas.addEventListener('pointermove',e=>{
+  if(dragP){const dx=e.clientX-dragP.x,dy=e.clientY-dragP.y;if(dx*dx+dy*dy>9)dragP.moved=true;
+  nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));ray.setFromCamera(nd,camera);
+  if(ray.ray.intersectPlane(dragPlane,dragPt))dragP.P.g.position.copy(dragPt);return}
   if(!drag){nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));ray.setFromCamera(nd,camera);canvas.style.cursor=ray.intersectObjects(atoms.map(a=>a.pick),false).length?'grab':'';return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(dx*dx+dy*dy>9)drag.moved=true;
@@ -1010,10 +1234,12 @@ canvas.addEventListener('pointermove',e=>{
   if(A.pos.distanceTo(o.pos)>blen(A,o,b.fl,b.order)*2.6){
     A.bonds.splice(i,1);const k=o.bonds.indexOf(b);if(k>=0)o.bonds.splice(k,1);
     A.mb=A.mb.filter(x=>x!==o);o.mb=o.mb.filter(x=>x!==A);
+    coolSet(A,o);
     resolve(true);toast('✂ Liaison '+SYM[A.Z]+'–'+SYM[o.Z]+' cassée','warn');break}}
 });
-canvas.addEventListener('pointercancel',()=>{if(drag){drag.A.dragged=false;drag=null;ctl.enabled=true}});
+canvas.addEventListener('pointercancel',()=>{if(drag){drag.A.dragged=false;drag=null;ctl.enabled=true}if(dragP){dragP=null;ctl.enabled=true}});
 canvas.addEventListener('pointerup',e=>{
+  if(dragP){const d=dragP;dragP=null;ctl.enabled=true;if(d.moved)interactPart(d.P);return}
   if(drag){const d=drag;drag.A.dragged=false;drag=null;ctl.enabled=true;if(d.moved){downPos=null;dropAtom(d.A);return}}
   if(!downPos||downBtn!==0){downPos=null;return}
   const dx=e.clientX-downPos.x,dy=e.clientY-downPos.y,dt=performance.now()-downT;
@@ -1045,6 +1271,9 @@ canvas.addEventListener('dblclick',e=>{
   $('bReset').click();
 });
 
+$('iNm').onclick=()=>{if(!sel||!sel.Z)return;if(sel.A<=sel.Z)return;sel.A--;build(sel);props(sel);resolve(true);select(sel)};
+$('iNp').onclick=()=>{if(!sel||!sel.Z)return;if(sel.A>sel.Z+40)return;sel.A++;build(sel);props(sel);resolve(true);select(sel)};
+
 /* ===== spectre / contrôles ===== */
 function spec(k){st.spec=k;const s=SPEC[k];for(const x in tg)tg[x].set(s[x]);document.documentElement.style.setProperty('--ac',s.css);document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
 ringM.color.set(s.b);bondM[0].color.set('#7cd6ff');bondM[1].color.set(s.k);bondM[2].color.set(s.a);atoms.forEach(A=>A.cor&&A.cor.material.color.set(s.k))}
@@ -1064,6 +1293,8 @@ $('bReal').onclick = () => {
 /* ===== MODE ÉDITEUR / SPECTATEUR ===== */
 const setEdit=v=>{st.edit=v;$('bMode').classList.toggle('on',v);document.body.classList.toggle('spec',!v);toast(v?'✏ Mode éditeur : déplacez les atomes, étirez pour casser une liaison':'👁 Mode spectateur : navigation libre, lecture seule',v?'ok':'warn')};
 $('bMode').onclick=()=>setEdit(!st.edit);
+$('bFull').onclick=()=>{$('pt').classList.toggle('full');$('bFull').textContent=$('pt').classList.contains('full')?'✕':'⛶'};
+$('bFuse').onclick=()=>{st.fuse=!st.fuse;$('bFuse').classList.toggle('on',st.fuse);toast(st.fuse?'☀ Mode fusion : glissez un noyau sur un autre (manuel : barrières désactivées)':'Mode fusion désactivé',st.fuse?'ok':'')};
 
 /* ===== CONDITIONS T° / P : formatage + curseurs ===== */
 function fmtT(v){if(v<1e-9)return(v*1e12).toFixed(v*1e12<10?1:0)+' pK';if(v<1e-6)return(v*1e9).toFixed(0)+' nK';if(v<1e-3)return(v*1e6).toFixed(0)+' µK';if(v<1)return(v*1e3).toFixed(0)+' mK';if(v<1e3)return Math.round(v)+' K';if(v<1e6)return(v/1e3).toFixed(1)+' kK';if(v<1e9)return(v/1e6).toFixed(1)+' MK';if(v<1e12)return(v/1e9).toFixed(1)+' GK';return(v/1e12).toFixed(1)+' TK'}
@@ -1082,6 +1313,7 @@ function updTP(){$('tpTv').textContent=fmtT(st.T);$('tpPv').textContent=fmtP(st.
 const c={};mols.forEach(m=>{if(m.phys)c[m.phys.mode]=(c[m.phys.mode]||0)+1});
 $('tpS').textContent=atoms.length?Object.keys(c).map(k=>c[k]+' '+STATE_FR[k]).join(' · '):'chambre vide'}
 $('sT').oninput=e=>{setT(+e.target.value);refreshPhys()};
+$('sT').onchange=()=>resolve(true);
 $('sP').oninput=e=>{setP(+e.target.value);refreshPhys()};
 $('sP').onchange=()=>resolve(true);
 $('tpTg').onclick=()=>$('tp').classList.toggle('closed');
@@ -1121,6 +1353,7 @@ addEventListener('keydown',e=>{
   else if(c==='KeyR')$('bReal').click();
   else if(c==='KeyE')$('bMode').click();
   else if(c==='KeyY')$('tpTg').click();
+  else if(c==='KeyP')$('bFull').click();
   else if(c==='Digit0')$('bReset').click();
   else if(c==='Digit1')spec('gold');
   else if(c==='Digit2')spec('ice');
@@ -1128,7 +1361,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>pressKeys.delete(e.code));
 
-const T1=new V3(),T2=new V3(),UP=new V3(0,1,0);let last=performance.now(),fr=0;
+const T1=new V3(),T2=new V3(),UP=new V3(0,1,0);let last=performance.now(),fr=0,chemAcc=0,radAcc=0;
 const sst=THREE.MathUtils.smoothstep;
 const fwd=new V3(),rightV=new V3(),upV=new V3();
 /* ===== moteur thermique : agitation, fusion, ébullition, plasma, QGP ===== */
@@ -1156,7 +1389,7 @@ const rr=(a.R+b.R)*.75*comp,l2=T2.lengthSq();
 if(l2<rr*rr&&l2>1e-9){const f=(rr-Math.sqrt(l2))/rr*dt*30;T2.multiplyScalar(f);b.mvel.add(T2);a.mvel.sub(T2)}}}
 
 function lod(cd){const qp=st.qgp?1:0;atoms.forEach(A=>{if(!A.uf)return;const dd=camera.position.distanceTo(A.pos),q=qp?1:1-sst(dd,1.5,4);A.uf.value=q;A.hg.forEach(o=>o.visible=q>.01);A.ur.value=A.rn*(qp?6:1);A.nuc.material.uniforms.uF.value=qp?1:.5*sst(dd,.6,3.5);const m=A.nucMesh.material,a=.3+.7*sst(dd,.7,2.5);m.uniforms.uA.value=a;m.depthWrite=a>.9});
-$('scale').textContent=(cd>6?'ÉCHELLE · ATOME / MOLÉCULE':cd>1.6?'ÉCHELLE · COUCHES ÉLECTRONIQUES':cd>.5?'ÉCHELLE · NOYAU · p⁺ & n⁰':cd>.18?'ÉCHELLE · NUCLÉON · QUARKS u d':'ÉCHELLE · QUARKS & GLUONS · QCD')+' · ×'+Math.max(1,Math.round(16/cd)).toLocaleString('fr-FR')
+$('scale').textContent=(cd>6?'ÉCHELLE · ATOME / MOLÉCULE':cd>1.6?'ÉCHELLE · COUCHES ÉLECTRONIQUES':cd>.5?'ÉCHELLE · NOYAU · p⁺ & n⁰':cd>.18?'ÉCHELLE · NUCLÉON · QUARKS u d':'ÉCHELLE · QUARKS & GLUONS · QCD')+' · ×'+Math.max(1,Math.round(16/cd)).toLocaleString('fr-FR');$('qcd').style.opacity=cd<.2?1:0;
 }
 
 function applyKeyPan(cd,dt){
@@ -1175,7 +1408,9 @@ function applyKeyPan(cd,dt){
 
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;if(st.play)simT+=dt;U.uT.value=simT;grade.uniforms.uT.value=simT;
 const ck=1-Math.exp(-dt*3);for(const x in tg)U['u'+x.toUpperCase()].value.lerp(tg[x],ck);
-if(st.play)thermo(dt);
+if(st.play){thermo(dt);partsTick(dt);chemAcc+=dt;if(chemAcc>=.9){chemAcc=0;chemTick()}
+radAcc+=dt;if(radAcc>=1){radAcc=0;atoms.slice().forEach(A=>{if(!decayMode(A.Z,A.A)){A.radAt=0;return}
+if(!A.radAt)A.radAt=radDelay(A.Z,A.A);else{A.radAt--;if(A.radAt<=0){A.radAt=0;decayAtom(A)}}})}}
 const plas=st.T>1e5,qgp=st.T>1.2e12,qA=qgp?1.2*Math.sqrt(st.T/1e12):0;
 atoms.forEach(A=>{if(!A.dragged){T1.copy(A.home);
 const m=A.mol;
