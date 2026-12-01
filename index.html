@@ -446,7 +446,7 @@ function solve(at){
     DIA_PHASE=st.P>=5e9&&st.T>=800&&st.T<=5e3;
     const ne=at.filter(a=>a.q===0),vcap=z=>isM(z)?mcap(z):cap(z);
     const rem=new Map(ne.map((a,i)=>[a,vcap(a.Z)]));
-    ne.forEach((a,i)=>(a.mb||[]).forEach(B=>{const j=ne.indexOf(B);const hc2=x=>isM(x.Z)?mcap(x.Z):Math.max(cap(x.Z),HVEN[x.Z]||0),os=x=>x.bonds.reduce((t,b2)=>t+b2.order,0);if(j>i&&os(a)<hc2(a)&&os(B)<hc2(B)&&canBond(a,B)){rem.set(a,Math.max(0,rem.get(a)-1));rem.set(B,Math.max(0,rem.get(B)-1));const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:1,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
+    ne.forEach((a,i)=>(a.mb||[]).forEach((B,mi)=>{const j=ne.indexOf(B);const hc2=x=>isM(x.Z)?mcap(x.Z):Math.max(cap(x.Z),HVEN[x.Z]||0),os=x=>x.bonds.reduce((t,b2)=>t+b2.order,0);const ord=(a.mbO&&a.mbO[mi])||1;if(j>i&&os(a)<hc2(a)&&os(B)<hc2(B)&&canBond(a,B)){rem.set(a,Math.max(0,rem.get(a)-ord));rem.set(B,Math.max(0,rem.get(B)-ord));const d=Math.abs(ENS[a.Z]-ENS[B.Z]),fl=isM(a.Z)&&isM(B.Z)?'metallic':d>=1.7?'ionic':d>.4?'polar':'covalent',b={a,b:B,order:ord,fl};a.bonds.push(b);B.bonds.push(b);mg.push(b)}}));
     const cov=ne.filter(a=>!isM(a.Z)),met=ne.filter(a=>isM(a.Z));
     const g=greedyE(cov,cov.map(a=>rem.get(a)));
     g.b.forEach(([i,j])=>{const A=cov[i],B=cov[j];if(!canBond(A,B))return;
@@ -454,6 +454,7 @@ function solve(at){
     const d=Math.abs(ENS[A.Z]-ENS[B.Z]),fl=d>=1.7?'ionic':d>.4?'polar':'covalent',m=mg.find(m=>(m.a===A&&m.b===B)||(m.a===B&&m.b===A));if(m)m.order++;else{const b={a:A,b:B,order:1,fl};A.bonds.push(b);B.bonds.push(b);mg.push(b)}});
     cov.forEach((a,i)=>a.radical=g.r[i]);
     cov.forEach(a=>{const bs=a.bonds.reduce((s,b2)=>s+b2.order,0);if(bs>cap(a.Z)&&!a.userQ&&!a.q&&a.Z!==1){const sh=shells(a.Z),ks=Object.keys(sh).map(Number),ve=sh[Math.max(...ks)]||0,lo=ve-bs,hasH=a.bonds.some(b2=>(b2.a===a?b2.b:b2.a).Z===1);let nb;if(a.Z<=9)nb=2*Math.max(0,4-bs);else nb=lo>0&&lo%2?lo-(hasH?1:0):Math.max(0,lo);const fc=ve-nb-bs;if(fc){a.q=fc;a.autoQ=true}if(a.Z>9&&lo>0&&lo%2&&!hasH)a.radical=Math.max(a.radical,1)}});
+    fullerenePass(cov,mg);
     const g2=multi(met.map(a=>rem.get(a)));
     g2.b.forEach(([i,j])=>{const A=met[i],B=met[j],b={a:A,b:B,order:1,fl:'metallic'};A.bonds.push(b);B.bonds.push(b);mg.push(b)});
     const ca=at.filter(a=>a.q>0&&(a.userQ||isM(a.Z))),an=at.filter(a=>a.q<0),ig=bip(ca.map(a=>a.q),an.map(a=>-a.q));
@@ -466,6 +467,448 @@ function solve(at){
     let fm=zs.map(z=>SYM[z]+(c[z]>1?sub(c[z]):'')).join('');if(net)fm+=(net>0?'⁺':'⁻').repeat(Math.abs(net));
     return{members:m,formula:fm,types:[...new Set(m.flatMap(a=>a.bonds.map(b=>b.fl)))],unstable:m.some(a=>a.radical>0||a.free)}});
     return{bonds:mg,mols:mols2,tr}
+}
+
+/* ============================================================
+   FULLERÈNES : construction structurelle générique (détection par GRAPHE,
+   jamais par composition). Un amas de carbones sp² quasi cubique (degrés
+   2/3, sans hétéroatome accroché) est guéri par couplage radicalaire de
+   ses carbones déficients, puis recuit par rotations Stone-Wales sous
+   contrainte sphérique (le recuit minimise déformation des liaisons et
+   écarts d'angles : les pentagones — donc la courbure — émergent seuls,
+   Euler imposant 12 pentagones pour refermer un cubique planaire). Les π
+   sont réattribués par couplage parfait. La topologie recuite est mémorisée
+   dans mb (liaisons prioritaires) pour ne pas recuire à chaque résolution.
+   La géométrie exacte est posée par fullereneEmbed dans layout(), validée
+   par le recensement des faces du graphe : 12 pentagones + hexagones.
+   ============================================================ */
+const swSeed={s:987654321};
+const swRand=()=>{swSeed.s=(swSeed.s*16807)%2147483647;return swSeed.s/2147483647};
+/* ---- Pipeline sphérique générique (sans gabarit) ----
+   1. triangulation convexe de la sphère (Fibonacci + hull + Lloyd),
+   2. recuit de flips d'arêtes sur la triangulation : phase 1 force les
+      degrés {5,6} avec exactement 12 sommets de degré 5 (Euler), phase 2
+      minimise l'adjacence pentagone-pentagone (règle IPR, comme le vrai C60),
+   3. dual de la triangulation + système de rotation,
+   4. recensement combinatoire des faces : {5:12, 6:n/2-10}.
+   La topologie finale est le fullerène réel, émergente, pour N quelconque. */
+function convexHull(P){
+const n=P.length;
+let i0=0;for(let i=1;i<n;i++)if(P[i].x<P[i0].x)i0=i;
+let i1=0;for(let i=1;i<n;i++)if(P[i].x>P[i1].x)i1=i;
+const d01=P[i1].clone().sub(P[i0]);
+let i2=-1,mx=-1;
+for(let i=0;i<n;i++){const w=P[i].clone().sub(P[i0]);
+const d=w.lengthSq()-w.dot(d01)*w.dot(d01)/d01.lengthSq();
+if(d>mx){mx=d;i2=i}}
+let i3=-1;mx=-1;
+for(let i=0;i<n;i++){if(i===i0||i===i1||i===i2)continue;
+const w=P[i].clone().sub(P[i0]);
+const A=d01,B=P[i2].clone().sub(P[i0]);
+const v=new V3(A.y*B.z-A.z*B.y,A.z*B.x-A.x*B.z,A.x*B.y-A.y*B.x);
+const ar=Math.abs(w.dot(v));
+if(ar>mx){mx=ar;i3=i}}
+if(i3<0)return null;
+const nrm=(a,b,c)=>{const U=P[b].clone().sub(P[a]),W=P[c].clone().sub(P[a]);
+return new V3(U.y*W.z-U.z*W.y,U.z*W.x-U.x*W.z,U.x*W.y-U.y*W.x)};
+const mk=(a,b,c)=>{const nn=nrm(a,b,c);
+return nn.dot(P[a])>0?[a,b,c]:[a,c,b]};
+const sees=(w,f)=>{const nn=nrm(f[0],f[1],f[2]);
+const L=nn.length()||1e-12;
+return w.clone().sub(P[f[0]]).dot(nn)/L>1e-9};
+let faces=[mk(i0,i1,i2),mk(i0,i1,i3),mk(i0,i2,i3),mk(i1,i2,i3)];
+for(let p=0;p<n;p++){
+if(p===i0||p===i1||p===i2||p===i3)continue;
+const bad=faces.filter(f=>sees(P[p],f));
+if(!bad.length)continue;
+const keep=faces.filter(f=>!bad.includes(f));
+const cnt=new Map();
+for(const f of bad)for(let k=0;k<3;k++){
+const a=f[k],b=f[(k+1)%3];
+const key=a<b?a*100000+b:b*100000+a;
+if(!cnt.has(key))cnt.set(key,[]);cnt.get(key).push([a,b])}
+const horizon=[];let okH=true;
+for(const[,list]of cnt){
+if(list.length===1){const[a,b]=list[0];horizon.push(a<b?[a,b]:[b,a])}
+else if(list.length!==2){okH=false;break}}
+if(!okH||!horizon.length)return null;
+faces=keep;
+for(const[a,b]of horizon)faces.push(mk(a,b,p))}
+const deg=new Array(n).fill(0),E=new Map();
+for(const f of faces)for(let k=0;k<3;k++){
+const a=f[k],b=f[(k+1)%3];deg[a]++;deg[b]++;
+const key=a<b?a*100000+b:b*100000+a;
+E.set(key,(E.get(key)||0)+1)}
+if(deg.some(d=>d===0))return null;
+for(const[,c]of E)if(c!==2)return null;
+return faces}
+function fibPts(m,R){
+const GA=Math.PI*(3-Math.sqrt(5)),P=[];
+for(let i=0;i<m;i++){const y=1-2*(i+.5)/m,r=Math.sqrt(Math.max(0,1-y*y)),th=GA*i;
+P.push(new V3(Math.cos(th)*r,y,Math.sin(th)*r).multiplyScalar(R))}
+return P}
+const jitter=(P,R,s)=>{swSeed.s=s;
+for(const p of P){p.x+=(swRand()-.5)*.02;p.y+=(swRand()-.5)*.02;p.z+=(swRand()-.5)*.02;
+p.multiplyScalar(R/(p.length()||1))}};
+const nrm3=(P,x,y,z)=>{const U=P[y].clone().sub(P[x]),W=P[z].clone().sub(P[x]);
+return new V3(U.y*W.z-U.z*W.y,U.z*W.x-U.x*W.z,U.x*W.y-U.y*W.x)};
+function rotCensus(n,rot){
+const seen=new Set(),fs=[];let broke=0;
+for(let u=0;u<n;u++)for(let k=0;k<rot[u].length;k++){
+const v=rot[u][k];
+const key=u*100000+v;
+if(seen.has(key))continue;
+let cu=u,cv=v,len=0,fail=false;
+do{if(cu<0||cv<0||!rot[cv]){fail=true;break}
+seen.add(cu*100000+cv);
+const idx=rot[cv].indexOf(cu);
+if(idx<0){fail=true;break}
+const nxt=rot[cv][(idx+1)%rot[cv].length];
+cu=cv;cv=nxt;len++}while(len<=12&&!(cu===u&&cv===v));
+if(fail||len>12){broke++;continue}
+fs.push(len)}
+const hist={};fs.forEach(f=>hist[f]=(hist[f]||0)+1);
+return{hist,broke}}
+function triAnneal(P,faces0,steps,seed,budget){
+swSeed.s=seed;
+const t0=Date.now();
+const m=P.length;
+const tri=faces0.map(f=>f.slice());
+const ek=(x,y)=>x<y?x*100000+y:y*100000+x;
+const deg=new Array(m).fill(0);
+const emap=new Map(),ekeys=[],einx=new Map();
+const ekPush=k=>{if(!einx.has(k)){einx.set(k,ekeys.length);ekeys.push(k)}};
+const ekDel=k=>{const i=einx.get(k);if(i===undefined)return;
+const last=ekeys.pop();if(i<ekeys.length){ekeys[i]=last;einx.set(last,i)}einx.delete(k)};
+const regE=(x,y,fi)=>{const k=ek(x,y);
+if(!emap.has(k))emap.set(k,[]);
+emap.get(k).push(fi)};
+const build=()=>{emap.clear();einx.clear();ekeys.length=0;deg.fill(0);
+for(let fi=0;fi<tri.length;fi++){const[a,b,c]=tri[fi];
+deg[a]++;deg[b]++;deg[c]++;
+regE(a,b,fi);regE(b,c,fi);regE(c,a,fi)}
+for(const[k,arr]of emap){if(arr.length!==2)emap.delete(k);else ekPush(k)}};
+build();
+const tadj=Array.from({length:m},()=>new Set());
+const rebuildTadj=()=>{for(const s of tadj)s.clear();
+for(const[a,b,c]of tri){tadj[a].add(b);tadj[a].add(c);tadj[b].add(a);tadj[b].add(c);tadj[c].add(a);tadj[c].add(b)}};
+rebuildTadj();
+let cost=0;for(let i=0;i<m;i++){const d=deg[i]-6;cost+=d*d}
+/* delta exact du nombre d'arêtes pentagone-pentagone pour le flip
+   (a,b)→(c,d) : degrés finaux a-1,b-1,c+1,d+1, arête (a,b) retirée,
+   arête (c,d) ajoutée, toutes les autres arêtes incidentes à a,b,c,d
+   voient le statut de leurs deux extrémités changer. */
+const adj5Delta=(a2,b2,c2,d2)=>{
+const aD=u=>u===a2?deg[a2]-1:u===b2?deg[b2]-1:u===c2?deg[c2]+1:u===d2?deg[d2]+1:deg[u];
+let d5=0;const seen=new Set();
+for(const v2 of[a2,b2,c2,d2])for(const x of tadj[v2]){
+if(x===v2)continue;
+const k=x<v2?x*100000+v2:v2*100000+x;
+if(seen.has(k))continue;seen.add(k);
+if(k===(a2<b2?a2*100000+b2:b2*100000+a2)){d5-=(deg[a2]===5&&deg[b2]===5)?1:0;continue}
+d5+=((aD(v2)===5&&aD(x)===5)?1:0)-((deg[v2]===5&&deg[x]===5)?1:0)}
+d5+=(aD(c2)===5&&aD(d2)===5)?1:0;
+return d5};
+let adj5=0;
+const recalcAdj5=()=>{adj5=0;
+for(const[k]of emap){
+const x=(k/100000)|0,y=k%100000;
+if(deg[x]===5&&deg[y]===5)adj5++}};
+recalcAdj5();
+let phase=1,acc=0,bestTri=null,bestAdj=1e9;
+const deadline=steps;
+for(let step=0;step<deadline;step++){
+if((step&255)===0&&budget&&Date.now()-t0>budget)break;
+if(phase===1&&cost<12.5){
+let p5=0,ok=true;
+for(let i=0;i<m;i++){if(deg[i]===5)p5++;else if(deg[i]!==6){ok=false;break}}
+/* dès l'entrée en phase 2 les degrés sont {5,6}×12 : le dual est déjà
+   un fullerène valide (recensement exact) — on le garde comme filet de
+   sécurité, puis on améliore l'IPR ; les fullerènes < C60 gardent des
+   pentagones fusionnés (physique réelle : pas d'IPR possible) */
+if(ok&&p5===12){phase=2;bestTri=tri.map(f=>f.slice());bestAdj=adj5;
+if(adj5===0)return{tri:bestTri,dual:null,step,phase}}}
+const T=phase===1?Math.max(.02,1.6*(1-step/steps)):Math.max(.05,1.0*(1-(step-((step/steps)|0)*steps)/steps));
+const key=ekeys[(swRand()*ekeys.length)|0];
+const fis=emap.get(key);
+if(!fis||fis.length!==2)continue;
+const a=(key/100000)|0,b=key%100000;
+let fi=fis[0],fj=fis[1];
+const fdir=tri[fi];
+const dir1=(fdir[0]===a&&fdir[1]===b)||(fdir[1]===a&&fdir[2]===b)||(fdir[2]===a&&fdir[0]===b);
+if(!dir1){fi=fis[1];fj=fis[0]}
+const f1=tri[fi],f2=tri[fj];
+const c=f1.find(x=>x!==a&&x!==b),d=f2.find(x=>x!==a&&x!==b);
+if(c===undefined||d===undefined||c===d)continue;
+if(emap.has(ek(c,d)))continue;
+const pa=P[a],pb=P[b],pc=P[c],pd=P[d];
+const u=pb.clone().sub(pa).normalize();
+const rad=pa.clone().normalize();
+const w=new V3(rad.y*u.z-rad.z*u.y,rad.z*u.x-rad.x*u.z,rad.x*u.y-rad.y*u.x).normalize();
+const sc=pc.clone().sub(pa).dot(w),sd=pd.clone().sub(pa).dot(w);
+if(sc*sd>=0)continue;
+const n1=nrm3(P,a,d,c);if(n1.dot(P[a])<0)continue;
+const n2=nrm3(P,b,c,d);if(n2.dot(P[b])<0)continue;
+const dA=(deg[a]-1-6)*(deg[a]-1-6)-(deg[a]-6)*(deg[a]-6);
+const dB=(deg[b]-1-6)*(deg[b]-1-6)-(deg[b]-6)*(deg[b]-6);
+const dC=(deg[c]+1-6)*(deg[c]+1-6)-(deg[c]-6)*(deg[c]-6);
+const dD=(deg[d]+1-6)*(deg[d]+1-6)-(deg[d]-6)*(deg[d]-6);
+const dEdeg=dA+dB+dC+dD;
+if(phase===1){
+if(dEdeg<1e-9||swRand()<Math.exp(-dEdeg/T)){
+const dA5=adj5Delta(a,b,c,d);
+tri[fi]=[a,d,c];
+tri[fj]=[b,c,d];
+deg[a]--;deg[b]--;deg[c]++;deg[d]++;
+tadj[a].delete(b);tadj[b].delete(a);
+tadj[c].add(d);tadj[d].add(c);
+cost+=dEdeg;
+emap.delete(ek(a,b));ekDel(ek(a,b));
+const rep=(x,y,oldF,newF)=>{const k=ek(x,y);
+const arr=emap.get(k);
+if(arr){const i2=arr.indexOf(oldF);
+if(i2>=0)arr[i2]=newF}};
+rep(b,c,fi,fj);
+rep(a,d,fj,fi);
+regE(c,d,fi);regE(c,d,fj);ekPush(ek(c,d));
+adj5+=dA5;
+acc++;
+}}
+else{
+if(dEdeg>1e-9)continue;
+const gA=deg[a]-1,gB=deg[b]-1,gC=deg[c]+1,gD=deg[d]+1;
+if(!((gA===5||gA===6)&&(gB===5||gB===6)&&(gC===5||gC===6)&&(gD===5||gD===6)))continue;
+const dA5=adj5Delta(a,b,c,d);
+const H=40000,fr2=(step%H)/H;
+const T2=Math.max(.1,1.2*(1-fr2));
+if(dA5<1e-9||swRand()<Math.exp(-dA5/T2)){
+tri[fi]=[a,d,c];
+tri[fj]=[b,c,d];
+deg[a]--;deg[b]--;deg[c]++;deg[d]++;
+tadj[a].delete(b);tadj[b].delete(a);
+tadj[c].add(d);tadj[d].add(c);
+emap.delete(ek(a,b));ekDel(ek(a,b));
+const rep=(x,y,oldF,newF)=>{const k=ek(x,y);
+const arr=emap.get(k);
+if(arr){const i2=arr.indexOf(oldF);
+if(i2>=0)arr[i2]=newF}};
+rep(b,c,fi,fj);
+rep(a,d,fj,fi);
+regE(c,d,fi);regE(c,d,fj);ekPush(ek(c,d));
+adj5+=dA5;acc++;
+if(adj5<bestAdj){bestAdj=adj5;bestTri=tri.map(f=>f.slice());
+if(adj5===0)return{tri:bestTri,step,phase}}}
+}
+}
+if(bestTri)return{tri:bestTri,adj5:bestAdj,phase,step:deadline}
+return{tri:null,cost,adj5,phase,steps:deadline}}
+function dualRot(tri){
+const fid=new Map();
+for(let fi=0;fi<tri.length;fi++){
+const[a,b,c]=tri[fi];
+for(const[x,y]of[[a,b],[b,c],[c,a]]){
+const key=x<y?x*100000+y:y*100000+x;
+if(!fid.has(key))fid.set(key,[]);
+fid.get(key).push(fi)}}
+for(const[,fl]of fid)if(fl.length!==2)return null;
+const dual=Array.from({length:tri.length},()=>[]);
+for(const[,fl]of fid){
+const[x,y]=fl;
+if(!dual[x].includes(y)){dual[x].push(y);dual[y].push(x)}}
+const rot=Array.from({length:tri.length},()=>[]);
+for(let fi=0;fi<tri.length;fi++){
+const[a,b,c]=tri[fi];
+for(const[x,y]of[[a,b],[b,c],[c,a]]){
+const key=x<y?x*100000+y:y*100000+x;
+const fl=fid.get(key);
+const other=fl[0]===fi?fl[1]:fl[0];
+rot[fi].push(other)}}
+return{dual,rot}}
+function buildFaces(m,seed){
+const R=2.2*2.5;
+for(let att=0;att<14;att++){
+const P=fibPts(m,R);
+jitter(P,R,seed+att*101);
+if(att>5)P.forEach(p=>{p.x+=(swRand()-.5)*.02*(att-4);p.y+=(swRand()-.5)*.02*(att-4);p.z+=(swRand()-.5)*.02*(att-4);p.multiplyScalar(R/(p.length()||1))});
+let faces=convexHull(P);
+if(!faces)continue;
+let okL=true;
+for(let rd=0;rd<8;rd++){
+const adj=Array.from({length:m},()=>[]);
+for(const[a,b,c]of faces)for(const[x,y]of[[a,b],[b,c],[a,c]])if(!adj[x].includes(y)){adj[x].push(y);adj[y].push(x)}
+for(let i=0;i<m;i++){
+if(!adj[i].length)continue;
+const cc=new V3();adj[i].forEach(j=>cc.add(P[j]));
+cc.multiplyScalar(1/adj[i].length);
+P[i].copy(cc.normalize().multiplyScalar(R))}
+const f2=convexHull(P);
+if(!f2){okL=false;break}
+faces=f2}
+if(okL)return{P,faces}}
+return null}
+function swAnneal(n,adj,warm){
+const L0=2.2;
+const useWarm=warm&&warm.length===n;
+const pos=useWarm?warm.map(p=>{const v=(p&&p.clone)?p.clone():new V3(p.x||0,p.y||0,p.z||0);return v})
+:Array.from({length:n},()=>{const v=new V3(swRand()-.5,swRand()-.5,swRand()-.5);if(v.lengthSq()<1e-6)v.set(0,1,0);return v.normalize().multiplyScalar(L0*2.5)});
+if(useWarm){let r0=0;for(let i=0;i<n;i++)r0+=pos[i].length();r0=Math.max(r0/n,1e-6);for(let i=0;i<n;i++)pos[i].multiplyScalar(L0*2.5/r0)}
+/* relaxation sphérique : ressorts + répulsion stérique + contrainte de
+   rayon — la répulsion empêche l'effondrement au point fixe dégénéré */
+const embed=it=>{for(let k=0;k<it;k++){
+const F=Array.from({length:n},()=>new V3());
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,f=(l-L0)*.5;d.multiplyScalar(f/l);F[i].add(d);F[j].sub(d)}
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(adj[i].includes(j))continue;const d=pos[j].clone().sub(pos[i]),l2=d.lengthSq()||1e-9;if(l2>16)continue;d.multiplyScalar(.9/l2/Math.sqrt(l2));F[i].sub(d);F[j].add(d)}
+let rm=0;for(let i=0;i<n;i++)rm+=pos[i].length();rm=Math.max(rm/n,.5);
+for(let i=0;i<n;i++){pos[i].addScaledVector(F[i],.25);const r=pos[i].length()||1e-6;pos[i].multiplyScalar(rm/r)}}};
+const strain=()=>{let e=0;
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const d=pos[i].distanceTo(pos[j])-L0;e+=d*d}
+for(let i=0;i<n;i++){const nb=adj[i];for(let p=0;p<nb.length;p++)for(let q=p+1;q<nb.length;q++){
+const u=pos[nb[p]].clone().sub(pos[i]).normalize(),v=pos[nb[q]].clone().sub(pos[i]).normalize();
+const th=Math.acos(Math.max(-1,Math.min(1,u.dot(v))));const d2=th-2.0944;e+=d2*d2*.3}}
+return e};
+embed(useWarm?30:80);let e=strain(),flips=0;
+const del=(x,y)=>{adj[x]=adj[x].filter(z=>z!==y);adj[y]=adj[y].filter(z=>z!==x)};
+const add=(x,y)=>{adj[x].push(y);adj[y].push(x)};
+/* vrai mouvement Stone-Wales : pour l'arête (i,j), côtés (a0,p0) et (a1,p1)
+   (voisin de i et voisin de j du même côté), supprimer les liaisons cross-side
+   (i,a1) et (j,p0), ajouter les diagonales same-side (i,p0) et (j,a1) :
+   les 2 cycles partageant (i,j) perdent un côté (→ pentagones), les 2 cycles
+   d'en face en gagnent un (→ heptagones) — degrés et nombre de liaisons préservés */
+const swMove=(i,j,side)=>{
+const oi=adj[i].filter(x=>x!==j),oj=adj[j].filter(x=>x!==i);
+if(oi.length!==2||oj.length!==2)return null;
+const a0=oi[0],a1=oi[1];
+const ni=pos[a0].clone().sub(pos[i]).normalize();
+let p0=-1;for(let k=0;k<2;k++){const t=pos[oj[k]].clone().sub(pos[j]).normalize();if(ni.dot(t)>0){p0=oj[k];break}}
+if(p0<0)p0=oj[1];
+const p1=oj[0]===p0?oj[1]:oj[0];
+const X=side?a1:a0,Y=side?p0:p1;
+if(i===Y||j===X||adj[i].includes(Y)||adj[j].includes(X))return null;
+return[X,Y]};
+const swApply=(i,j,mv,on)=>{const[X,Y]=mv;
+if(on){del(i,X);del(j,Y);add(i,Y);add(j,X)}
+else{del(i,Y);del(j,X);add(i,X);add(j,Y)}};
+/* recuit simulé (Metropolis) : rotations Stone-Wales aléatoires ; la
+   température décroissante permet de sortir des minima locaux de strain */
+const STEPS=4000;
+for(let step=0;step<STEPS;step++){
+const T=Math.max(.04,1.2*(1-step/STEPS));
+const i=Math.floor(swRand()*n);if(adj[i].length<2)continue;
+const j=adj[i][Math.floor(swRand()*adj[i].length)];
+const mv=swMove(i,j,swRand()<.5);if(!mv)continue;
+const save=pos.map(p=>p.clone());
+swApply(i,j,mv,true);
+embed(25);const e1=strain();
+const dE=e1-e;
+if(dE<1e-4||swRand()<Math.exp(-dE/T)){e=e1;flips++}
+else{for(let v=0;v<n;v++)pos[v].copy(save[v]);swApply(i,j,mv,false)}}
+/* finition : descente gloutonne complète jusqu'à blocage */
+for(let step=0;step<600;step++){let improved=false;
+scan:for(let i=0;i<n;i++){if(adj[i].length<2)continue;
+for(const j of adj[i])for(const side of[false,true]){
+const mv=swMove(i,j,side);if(!mv)continue;
+const save=pos.map(p=>p.clone());
+swApply(i,j,mv,true);
+embed(25);const e1=strain();
+if(e1<e-1e-6){e=e1;flips++;improved=true;break scan}
+for(let v=0;v<n;v++)pos[v].copy(save[v]);swApply(i,j,mv,false)}}
+if(!improved)break}
+return adj}
+function blossomPerfect(n,adj){
+const match=new Array(n).fill(-1),p=new Array(n),base=new Array(n),blos=new Array(n),used=new Array(n);
+const lca=(a,b2)=>{const us=new Array(n).fill(false);
+for(;;){a=base[a];us[a]=true;if(match[a]<0)break;a=p[match[a]]}
+for(;;){b2=base[b2];if(us[b2])return b2;b2=p[match[b2]]}};
+const markPath=(v,b2,child)=>{while(base[v]!==b2){blos[base[v]]=true;blos[base[match[v]]]=true;p[v]=child;child=match[v];v=p[match[v]]}};
+const findPath=root=>{used.fill(false);p.fill(-1);for(let i=0;i<n;i++)base[i]=i;
+used[root]=true;const qq=[root];
+while(qq.length){const v=qq.pop();
+for(const t0 of adj[v]){let to=t0;
+if(base[v]===base[to]||match[v]===to)continue;
+if(to===root||(match[to]>=0&&p[match[to]]!==-1)){
+const cb=lca(v,to);blos.fill(false);
+markPath(v,cb,to);markPath(to,cb,v);
+for(let i=0;i<n;i++)if(blos[base[i]]){base[i]=cb;if(!used[i]){used[i]=true;qq.push(i)}}
+}else if(p[to]===-1){
+p[to]=v;
+if(match[to]<0)return to;
+to=match[to];used[to]=true;qq.push(to)}}}
+return -1};
+for(let v=0;v<n;v++){if(match[v]>=0)continue;
+let u=findPath(v);
+while(u!==-1){const pv=p[u],ppv=match[pv];match[u]=pv;match[pv]=u;u=ppv}}
+return match}
+function fullerenePass(cov,mg){
+if(DIA_PHASE)return;
+const Cs=cov.filter(a=>a.Z===6&&a.bonds.length>=2);
+if(Cs.length<20)return;
+const idx=new Map(Cs.map((a,i)=>[a,i])),adj=Array.from({length:Cs.length},()=>[]);
+const seenE=new Set();
+Cs.forEach((a,i)=>a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(o.Z!==6)return;const j=idx.get(o);if(j===undefined||j<=i)return;const k=i*100000+j;if(seenE.has(k))return;seenE.add(k);adj[i].push(j);adj[j].push(i)}));
+const vis=new Array(Cs.length).fill(false);
+for(let s=0;s<Cs.length;s++){if(vis[s])continue;
+const q=[s],comp=[];vis[s]=true;
+while(q.length){const v=q.pop();comp.push(v);for(const w of adj[v])if(!vis[w]){vis[w]=true;q.push(w)}}
+const n=comp.length;if(n<20||n%2||n>200)continue;
+const map=new Map(comp.map((v,k)=>[v,k]));
+const local=Array.from({length:n},()=>[]),cset=new Set(comp);
+let bad=false,d3=0,dMax=0;
+comp.forEach((v,k)=>{const a=Cs[v];
+/* le composant doit être un réseau carbone pur : tout atome lié à un
+   hétéroatome ou à un hydrogène est exclu (nappe passivée, dérivé) */
+if(a.bonds.some(b=>(b.a===a?b.b:b.a).Z!==6))bad=true;
+const deg=adj[v].length;dMax=Math.max(dMax,deg);if(deg===3)d3++;
+adj[v].forEach(w=>{const wk=map.get(w);if(wk!==undefined)local[k].push(wk)})});
+if(bad||d3<n*.5||dMax>4)continue;
+/* composant déjà cubique + Kekulé complet (recuit antérieur mémorisé) */
+const dbl=new Array(n).fill(0);
+comp.forEach((v,k)=>{const a=Cs[v];a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a,j=idx.get(o);if(j===undefined)return;const w=map.get(j);if(w===undefined)return;if(b.order>=2){dbl[k]++;dbl[w]++}})});
+if(local.every(l=>l.length===3)&&dbl.every(d2=>d2===1))continue;
+/* Pipeline sphérique d'abord : triangulation de la sphère → recuit de
+   flips (12 degrés 5, puis IPR sans pentagones adjacents) → dual →
+   recensement combinatoire {5:12, 6:n/2-10}. Aucun gabarit et aucune
+   condition de cubicité : le dual reconstruit une topologie cubique
+   pour tous les carbones (degrés 2–4 en entrée). Repli : guérison
+   radicalaire + recuit Stone-Wales. */
+let rotL=null;
+{
+const mTri=n/2+2,steps=Math.min(9000*mTri,1200000);
+for(let att=0;att<2&&!rotL;att++){
+const bt=buildFaces(mTri,(n*2654435+att*97)|0);
+if(!bt)continue;
+const r=triAnneal(bt.P,bt.faces,steps,300+att*977+(n%97)*13,1100);
+if(!r.tri)continue;
+const dr=dualRot(r.tri);
+if(!dr)continue;
+const cc=rotCensus(n,dr.rot);
+if(cc.broke||cc.hist[5]!==12||cc.hist[6]!==n/2-10)continue;
+for(let k=0;k<n;k++)local[k]=dr.dual[k].slice();
+rotL=dr.rot;
+/* positions sphériques : le dual d'une face triangulaire est son
+   centroïde — fullereneEmbed part d'une configuration déjà parfaite */
+let La=0,lc=0;
+comp.forEach(v=>{const a=Cs[v];a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(o.Z===6&&idx.get(o)!==undefined){La+=blen(a,o,b.fl,b.order);lc++}})});
+La=lc?La/lc:2.2;
+comp.forEach((v,k)=>{const f=r.tri[k],c=new V3();f.forEach(w=>c.add(bt.P[w]));c.multiplyScalar(1/3).normalize().multiplyScalar(La*2.5);Cs[v].local.copy(c)})
+}}
+if(!rotL){
+/* guérison : couplage radicalaire des carbones à 2 liaisons σ */
+const poor=[];comp.forEach((v,k)=>{if(adj[v].length===2)poor.push(k)});
+if(dMax>3||poor.length%2)continue;
+for(let h=0;h<poor.length;h+=2){const a=poor[h],b=poor[h+1];if(!local[a].includes(b)){local[a].push(b);local[b].push(a)}}
+swAnneal(n,local)}
+/* couplage parfait (Edmonds, blossom) : chaque sp² reçoit exactement une π.
+   Le graphe n'est PAS biparti (pentagones) : Kuhn est incorrect ici */
+const match=blossomPerfect(n,local);
+/* réécriture des liaisons C–C du composant avec la topologie recuite */
+comp.forEach((v,k)=>{const a=Cs[v];a.bonds=a.bonds.filter(b=>{const o=b.a===a?b.b:b.a,j=idx.get(o);return!(j!==undefined&&cset.has(j))});a.mb=a.mb.filter(x=>{const j=idx.get(x);return!(j!==undefined&&cset.has(j))});a.radical=0});
+for(let k=mg.length-1;k>=0;k--){const b=mg[k],ia=idx.get(b.a),ib=idx.get(b.b);if(ia!==undefined&&ib!==undefined&&cset.has(ia)&&cset.has(ib))mg.splice(k,1)}
+for(let k=0;k<n;k++)for(const w of local[k])if(w>k){const a=Cs[comp[k]],b=Cs[comp[w]],o=match[k]===w?2:1,bb={a,b,order:o,fl:'covalent'};a.bonds.push(bb);b.bonds.push(bb);mg.push(bb)}
+/* topologie prioritaire pour les résolutions suivantes — en ordre de
+   rotation (système cyclique) quand le pipeline sphérique a réussi,
+   pour permettre le recensement combinatoire dans fullereneEmbed */
+comp.forEach((v,k)=>{Cs[v].mb=(rotL?rotL[k]:local[k]).map(w=>Cs[comp[w]]);
+Cs[v].mbO=(rotL?rotL[k]:local[k]).map(w=>match[k]===w?2:1)})}
 }
 
 /* ============================================================
@@ -866,7 +1309,71 @@ for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=me
 const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*.25/l);F.get(a).sub(d);F.get(b).add(d)}}
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
+/* embedding sphérique exact des fullerènes : détection STRUCTURELLE (graphe
+   cubique carbone pur) + embedding de Tutte sphérique, accepté uniquement si
+   le recensement des faces donne 12 pentagones + hexagones (critère
+   d'Euler des fullerènes) — alors géométrie parfaite type icosaèdre
+   tronqué pour N=60 ; sinon retour à la relaxation VSEPR standard */
+function fullereneEmbed(m){const mem=m.members,n=mem.length;
+if(n<20||n%2||!mem.every(a=>a.Z===6&&a.q===0))return false;
+const adj=Array.from({length:n},()=>[]);
+for(let i=0;i<n;i++)mem[i].bonds.forEach(b=>{if(b.fl==='lattice')return;const o=b.a===mem[i]?b.b:b.a,j=mem.indexOf(o);if(j>i&&!adj[i].includes(j)){adj[i].push(j);adj[j].push(i)}});
+if(adj.some(l=>l.length!==3))return false;
+let Lm=0,cnt=0;
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));if(b){Lm+=blen(mem[i],mem[j],b.fl,b.order);cnt++}}
+if(!cnt)return false;Lm/=cnt;
+const pos=mem.map(a=>{const v=(a.local&&a.local.lengthSq&&a.local.lengthSq()>1e-9)?a.local.clone():new V3(swRand()-.5,swRand()-.5,swRand()-.5);if(v.lengthSq()<1e-9)v.set(1,0,0);return v.normalize().multiplyScalar(Lm*2.5)});
+/* relaxation sphérique (Tutte stabilisé) : ressorts + répulsion + rayon */
+for(let k=0;k<500;k++){
+const F=Array.from({length:n},()=>new V3());
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));const L0=b?blen(mem[i],mem[j],b.fl,b.order):Lm;
+const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,f=(l-L0)*.5;d.multiplyScalar(f/l);F[i].add(d);F[j].sub(d)}
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(adj[i].includes(j))continue;const d=pos[j].clone().sub(pos[i]),l2=d.lengthSq()||1e-9;if(l2>16)continue;d.multiplyScalar(.9/l2/Math.sqrt(l2));F[i].sub(d);F[j].add(d)}
+let rm=0;for(let i=0;i<n;i++)rm+=pos[i].length();rm=Math.max(rm/n,.5);
+for(let i=0;i<n;i++){pos[i].addScaledVector(F[i],.25);const r=pos[i].length()||1e-6;pos[i].multiplyScalar(rm/r)}}
+/* recensement des faces : système de rotation combinatoire mémorisé par
+   le recuit (mb en ordre cyclique), sinon parcours positionnel sur la
+   sphère (fallback si mb est absent ou incohérent) */
+const mbRot=(()=>{const rot=[];
+for(let i=0;i<n;i++){const mb=mem[i].mb;if(!mb||mb.length!==3)return null;
+const r=[];for(const o of mb){const j=mem.indexOf(o);if(j<0||!adj[i].includes(j))return null;r.push(j)}
+if(r.slice().sort((x,y)=>x-y).join()!==adj[i].slice().sort((x,y)=>x-y).join())return null;
+rot.push(r)}
+return rot.length===n?rot:null})();
+const seenF=new Set(),fs=[];let brok=0;
+if(mbRot){
+for(let i=0;i<n;i++)for(let k=0;k<3;k++){const j=mbRot[i][k];const k0=i*100000+j;if(seenF.has(k0))continue;
+let ci=i,cj=j,len=0,fail=false;
+do{if(ci<0||cj<0){fail=true;break}seenF.add(ci*100000+cj);
+const rj=mbRot[cj],ix=rj.indexOf(ci);
+if(ix<0){fail=true;break}
+const t=rj[(ix+1)%3];ci=cj;cj=t;len++}while(len<=10&&!(ci===i&&cj===j));
+if(fail||len>10){brok++;continue}fs.push(len)}}
+if(!mbRot||brok){
+seenF.clear();fs.length=0;
+const cen=new V3();pos.forEach(p=>cen.add(p));cen.divideScalar(n);
+const nxt=(i,j)=>{const nr=pos[j].clone().sub(cen).normalize(),u=pos[i].clone().sub(pos[j]);
+u.addScaledVector(nr,-u.dot(nr));if(u.lengthSq()<1e-12)return -1;u.normalize();
+const w=new V3().crossVectors(nr,u);let bk=-1,ba=-9;
+for(const t of adj[j]){if(t===i)continue;const d=pos[t].clone().sub(pos[j]);const a=Math.atan2(d.dot(w),d.dot(u));if(a>ba){ba=a;bk=t}}
+return bk};
+for(let i=0;i<n;i++)for(const j of adj[i]){const k0=i*100000+j;if(seenF.has(k0))continue;
+let ci=i,cj=j,len=0,fail=false;
+do{if(ci<0||cj<0){fail=true;break}seenF.add(ci*100000+cj);const t=nxt(ci,cj);ci=cj;cj=t;len++}while(len<=10&&!(ci===i&&cj===j));
+if(fail||len>10)return false;fs.push(len)}}
+if(fs.length!==n/2+2)return false;
+const p5=fs.filter(x=>x===5).length;
+if(p5!==12||fs.some(x=>x!==5&&x!==6))return false;
+/* géométrie validée : polissage final des longueurs (π plus courtes) */
+for(let it=0;it<250;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));if(!b)continue;
+const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,tgt=blen(mem[i],mem[j],b.fl,b.order),f=(l-tgt)*.35;d.multiplyScalar(f/l);F.get(mem[i]).add(d);F.get(mem[j]).sub(d)}
+mem.forEach((a,i)=>pos[i].add(F.get(a).multiplyScalar(.2)))}
+mem.forEach((a,i)=>{a.local.copy(pos[i]);a.lpDirs=[]});
+const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(n);mem.forEach(a=>a.local.sub(c));
+return true}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
+if(fullereneEmbed(m))return;
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
 while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
 let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
