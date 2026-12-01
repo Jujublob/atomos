@@ -92,9 +92,11 @@ Aucun serveur ni build nécessaire — tout est dans le fichier.
   inertes à 298 K, brûle à 1000 K) ; à l'inverse, dissociation thermique au-
   delà de 6 × T_act, réseaux ioniques fondus au-delà de 20 000 K
 - **Géométrie 3D universelle** : VSEPR (domaines électroniques, doublets
-  non liants) + relaxation par ressorts de liaison renforcée (600 itérations,
-  ressort de longueur 0,5) + répulsion stérique pour toute molécule — cycles
-  plans automatiques (benzène RMS plan ≈ 0), pas de cas particulier
+  non liants) + relaxation avec **forces angulaires** (chaque paire de liaisons
+  d'un même atome ramenée vers l'angle idéal de son hybride : 180°/120°/
+  109,5°/90°) + ressorts de longueur + répulsion stérique, pour toute molécule
+  — cycles plans automatiques (benzène hexagone régulier, H vers l'extérieur),
+  cubane en vrai cube, pas de cas particulier
 - **Tableau plein écran** (⛶ ou P) : noms, masses et charges affichés par
   case ; **texte sélectionnable/copiable** dans les panneaux ; légende QCD
   (quarks u/d, gluons) au zoom nucléaire

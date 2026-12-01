@@ -844,7 +844,26 @@ const iters=mem.length>400?200:mem.length>150?400:600;
 for(let it=0;it<iters;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
 for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.5;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
-const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*.12/l);F.get(a).sub(d);F.get(b).add(d)}}
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
+/* forces angulaires VSEPR : chaque paire de liaisons d'un même atome est
+   ramenée vers l'angle idéal de son hybride (sn = liaisons σ + doublets :
+   2→180°, 3→120°, 4→109,5°, 5→105°, 6→90°) — les angles et la planarité
+   sp² émergent seuls, pour n'importe quelle molécule */
+for(const a of mem){const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)continue;
+const sn=Math.min(6,bs.length+(a.lpDirs||[]).length),ideal=sn<=2?Math.PI:sn===3?2.0944:sn===4?1.9106:sn===5?1.8326:1.5708;
+for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
+const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local);const lu=u.length()||1e-6,lv=v.length()||1e-6;u.divideScalar(lu);v.divideScalar(lv);
+const co=Math.max(-1,Math.min(1,u.dot(v))),th=Math.acos(co),dth=Math.max(-.3,Math.min(.3,(th-ideal)*.12));
+const ax=new V3().crossVectors(u,v);if(ax.lengthSq()<1e-10)continue;
+const fB=new V3().crossVectors(ax,u).normalize(),fC=new V3().crossVectors(v,ax).normalize();
+F.get(B).addScaledVector(fB,-dth*lu*.045);F.get(C).addScaledVector(fC,-dth*lv*.045);F.get(a).addScaledVector(fB,dth*lu*.022).addScaledVector(fC,dth*lv*.022)}}
+mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
+/* polissage final : longueurs de liaison resserrées seules (les angles restent
+   posés par la phase principale, minimisation alternée longueurs/angles) */
+for(let it=0;it<400;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.4;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
+for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*.25/l);F.get(a).sub(d);F.get(b).add(d)}}
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
