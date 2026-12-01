@@ -887,7 +887,7 @@ rotL=dr.rot;
 /* positions sphériques : le dual d'une face triangulaire est son
    centroïde — fullereneEmbed part d'une configuration déjà parfaite */
 let La=0,lc=0;
-comp.forEach(v=>{const a=Cs[v];a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(o.Z===6&&idx.get(o)!==undefined){La+=blen(a,o,b.fl,b.order);lc++}})});
+comp.forEach(v=>{const a=Cs[v];a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(o.Z===6&&idx.get(o)!==undefined){La+=blen(a,o,b.fl,b.fo||b.order);lc++}})});
 La=lc?La/lc:2.2;
 comp.forEach((v,k)=>{const f=r.tri[k],c=new V3();f.forEach(w=>c.add(bt.P[w]));c.multiplyScalar(1/3).normalize().multiplyScalar(La*2.5);Cs[v].local.copy(c)})
 }}
@@ -1180,12 +1180,21 @@ function props(A){const sh=shells(A.Z-A.q),ks=Object.keys(sh).map(Number),nv=Mat
         A.Rv=1+.4*nv; A.Rn=.3+.12*Math.cbrt(A.Z);
     }
 }
+/* Rayons covalents de Cordero (2016) — une constante par élément, aucune
+   molécule encodée. Longueur = somme des rayons, corrigée par Schomaker-
+   Stevenson (électronégativité) et contractée par l'ordre de liaison
+   (qui peut être fractionnaire après Hückel). 1 Å = 2 unités. */
+const CR=[0,.31,.28,1.28,.96,.84,.76,.71,.66,.57,.58,1.66,1.41,1.21,1.11,1.07,1.05,1.02,1.06,2.03,1.76,1.70,1.60,1.53,1.39,1.39,1.32,1.26,1.24,1.32,1.22,1.22,1.20,1.19,1.20,1.20,1.16,2.20,1.95,1.90,1.75,1.64,1.54,1.47,1.46,1.42,1.39,1.45,1.44,1.42,1.39,1.39,1.38,1.39,1.40,2.44,2.15,2.07,2.04,2.03,2.01,1.99,1.98,1.98,1.96,1.94,1.92,1.92,1.89,1.90,1.87,1.87,1.75,1.70,1.62,1.51,1.44,1.41,1.36,1.36,1.32,1.45,1.46,1.48,1.40,1.50,1.50,2.60,2.21,2.15,2.06,2.00,1.96,1.90,1.87,1.80,1.69];
 const blen=(a,b,fl,o)=>{
     if (st.realScale) {
         const key = SYM[a.Z] + '-' + SYM[b.Z];
         return REAL.bondLength[key] || REAL.bondLength.default;
     }
-    return (a.Rv+b.Rv)*(fl==='lattice'?.7:.62)*(1-.06*((o||1)-1));
+    const r=(CR[a.Z]||1.5)+(CR[b.Z]||1.5);
+    if(fl==='lattice'||fl==='ionic')return r*1.05*2;
+    const dchi=Math.abs((ENS[a.Z]||2)-(ENS[b.Z]||2)),n=Math.max(1,o||1);
+    const hyd=a.Z===1||b.Z===1;
+    return Math.max(.5*r,(hyd?r:r-.09*dchi))*2*(n<=2?1-.13*(n-1):.87-.09*(n-2));
 };
 function dispose(g){g.traverse(o=>{if(o.geometry&&o.geometry!==sphG)o.geometry.dispose();if(o.material&&o.material!==spM&&o.material!==ringM){if(o.material.map&&o.material.map!==glowT)o.material.map.dispose();o.material.dispose()}});g.clear()}
 function build(A){dispose(A.group);props(A);A.vq=A.q;
@@ -1255,7 +1264,7 @@ function cloud(A){if(A.cloud){A.group.remove(A.cloud);A.cloud.geometry.dispose()
 const p=[],s=[],w=[],add=(v,k)=>{p.push(v.x,v.y,v.z);s.push(Math.random(),Math.random(),Math.random(),Math.random());w.push(k)};
 for(const n in A.sh)if(+n<A.nv){const R=A.Rn+.25+Math.max(0,(.55*A.Rv-A.Rn-.25))*(n-1)/Math.max(A.nv-1,1),c=Math.min(50,16+A.sh[n]*2);
 for(let i=0;i<c;i++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(R*(.94+Math.random()*.12));add(v,0)}ringsOf(A,+n,R)}
-const lobes=[];A.bonds.forEach(b=>{const o=b.a===A?b.b:b.a;lobes.push({d:o.home.clone().sub(A.home).normalize(),b:true,L:blen(A,o,b.fl,b.order)/2,n:110+60*b.order})});
+const lobes=[];A.bonds.forEach(b=>{const o=b.a===A?b.b:b.a;lobes.push({d:o.home.clone().sub(A.home).normalize(),b:true,L:blen(A,o,b.fl,b.fo||b.order)/2,n:110+60*b.order})});
 (A.lpDirs||[]).forEach(d=>lobes.push({d,b:false,n:80}));
 if(!lobes.length){for(let i=0;i<300;i++)add(new V3(gs(),gs(),gs()).normalize().multiplyScalar(A.Rv*(.88+Math.random()*.2)),1);
 const m=Math.max(1,A.ve);for(let i=0;i<m;i++){const[u,v]=perp(new V3(gs(),gs(),gs()).normalize());A.spk.push({c:new V3(),u,v,r:A.Rv*.95,w:.9+Math.random()*.6,ph:Math.random()*TAU})}}
@@ -1275,19 +1284,60 @@ const THALF={87223:1320,85219:56,83215:456,84215:.0018,82211:2170,83211:128,8120
 const radDelay=(z,A)=>{const t=THALF[z*1000+A];if(t!==undefined)return Math.max(1,Math.min(600,t*(.5+Math.random())));
 const N=A-z,arr=ISN[z];let dmin=2;if(arr)dmin=Math.min(...arr.map(v=>Math.abs(v-N)));return 3+9*Math.min(dmin,3)+Math.random()*8};
 /* VSEPR */
-const nz=a=>new V3(...a).normalize();
-const DIRS={2:[[1,0,0],[-1,0,0]],3:[[1,0,0],[-.5,0,.866],[-.5,0,-.866]],4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],5:[[1,0,0],[-.5,0,.866],[-.5,0,-.866],[0,1,0],[0,-1,0]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],7:[[0,1,0],[0,-1,0],[1,0,0],[.309,0,.951],[-.809,0,.588],[-.809,0,-.588],[.309,0,-.951]]};
-function slots(n,lp){const ds=DIRS[Math.min(7,Math.max(2,n))].map(nz),all=ds.map((_,i)=>i);if(lp<=0)return{ds,lpI:[],chI:all};let best=null;
-const cb=(st,cur)=>{if(cur.length===lp){let s=0;for(let i=0;i<lp;i++)for(let j=i+1;j<lp;j++)s+=ds[cur[i]].dot(ds[cur[j]]);if(!best||s<best.s)best={s,cur:cur.slice()};return}for(let i=st;i<ds.length;i++){cur.push(i);cb(i+1,cur);cur.pop()}};
-cb(0,[]);const lpI=best?best.cur:[0];return{ds,lpI,chI:all.filter(i=>!lpI.includes(i))}}
+/* VSEPR par minimisation d'énergie : n domaines électroniques se répartissent
+   sur la sphère en minimisant Σ wᵢⱼ/r⁶ (doublets non liants plus repousants).
+   Toutes les géométries émergent : tétraèdre, bipyramide trigonale avec
+   doublets équatoriaux (ClF₃ en T, XeF₂ linéaire), octaèdre, carré plan… */
+const DOMC=new Map();
+function domains(n,lp,wl){const key=n+'|'+lp+'|'+wl;if(DOMC.has(key))return DOMC.get(key);
+const w=(i,j)=>(i<lp?wl:1)*(j<lp?wl:1);let sd=12345;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};let best=null;
+for(let s=0;s<16;s++){const P=[];for(let i=0;i<n;i++)P.push(new V3(rn()-.5,rn()-.5,rn()-.5).normalize());
+for(let it=0;it<(n>6?1500:500);it++){const F=P.map(()=>new V3());
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=P[i].clone().sub(P[j]),r2=d.lengthSq()+1e-9,f=6*w(i,j)/Math.pow(r2,4);F[i].addScaledVector(d,f);F[j].addScaledVector(d,-f)}
+for(let i=0;i<n;i++){const t=F[i].addScaledVector(P[i],-F[i].dot(P[i]));P[i].addScaledVector(t,.02/(1+t.length()*.02)).normalize()}}
+let E=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)E+=w(i,j)/Math.pow(P[i].distanceToSquared(P[j]),3);
+if(!best||E<best.E-1e-9)best={E,P}}
+if(n===3&&best.P.length===3){const nn=new V3().crossVectors(best.P[0],best.P[1]);
+if(nn.lengthSq()>1e-12){nn.normalize();const qq=new THREE.Quaternion().setFromUnitVectors(nn,new V3(0,1,0));best.P.forEach(p=>p.applyQuaternion(qq));
+const p0=best.P[0],t0=Math.atan2(p0.z,p0.x),c0=Math.cos(t0),s0=Math.sin(t0);
+best.P.forEach(p=>{const x=p.x*c0+p.z*s0,z=-p.x*s0+p.z*c0;p.x=x;p.z=z})}}
+DOMC.set(key,best.P);return best.P}
+function slots(n,lp,wl){const m=Math.min(7,Math.max(2,n)),l=Math.min(lp,m),ds=domains(m,l,wl||1).map(v=>v.clone());
+return{ds,lpI:[...Array(l).keys()],chI:ds.map((_,i)=>i).filter(i=>i>=l)}}
+function reEmbed(m){const mem=m.members;if(mem.length<3)return;
+const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];
+const par=new Map();par.set(root,null);const q=[root];
+while(q.length){const a=q.shift();for(const b of a.bonds){if(b.fl==='lattice')continue;const o=b.a===a?b.b:b.a;if(!par.has(o)){par.set(o,a);q.push(o)}}}
+for(const[a,p]of par){
+const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
+let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
+const per=Z=>Z<=2?1:Z<=10?2:Z<=18?3:Z<=36?4:Z<=54?5:Z<=86?6:7,nbs=a.bonds.map(b=>b.a===a?b.b:b.a),
+wl=lp===0?1:per(a.Z)<=2?1.4:nbs.every(o=>o.Z===1)?3.8:1.7;
+const n=a.bonds.length+lp,{ds,lpI,chI}=slots(n,lp,wl);let av=chI.slice();
+if(p){const dir=p.local.clone().sub(a.local).normalize();let k=0,bd=-9;
+av.forEach((si,j)=>{const t=ds[si].dot(dir);if(t>bd){bd=t;k=j}});
+const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],dir);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
+a.lpDirs=lpI.map(i=>ds[i].clone());
+if(!a.dirOf)a.dirOf=new Map();else a.dirOf.clear();
+if(p)a.dirOf.set(p,p.local.clone().sub(a.local).normalize());
+a.bonds.forEach(b=>{if(b.fl==='lattice')return;const o=b.a===a?b.b:b.a;if(o===p)return;
+if(par.get(o)===a){let d=null;
+if(av.length){const L=blen(a,o,b.fl,b.fo||b.order);let bi=0,bdd=1e18;
+av.forEach((si,j)=>{const dd=a.local.clone().addScaledVector(ds[si],L).distanceToSquared(o.local);if(dd<bdd){bdd=dd;bi=j}});
+d=ds[av.splice(bi,1)[0]].clone()}
+if(!d)d=o.local.clone().sub(a.local).normalize();
+a.dirOf.set(o,d);o.local.copy(a.local).addScaledVector(d,blen(a,o,b.fl,b.fo||b.order))}
+else if(av.length){const dir=o.local.clone().sub(a.local).normalize();let bi=0,bd=-9;
+av.forEach((si,j)=>{const t=ds[si].dot(dir);if(t>bd){bd=t;bi=j}});
+a.dirOf.set(o,ds[av.splice(bi,1)[0]].clone())}})}}
 function relax(m){const mem=m.members;if(mem.length<3)return;const ed=[];
-mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice')ed.push([a,b.b,b.order,b.fl])}));
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice')ed.push([a,b.b,b.fo||b.order,b.fl])}));
 if(!ed.length)return;
 const iters=mem.length>400?200:mem.length>150?400:600;
-for(let it=0;it<iters;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+for(let it=0;it<iters;it++){if(it%150===149)reEmbed(m);const F=new Map();mem.forEach(a=>F.set(a,new V3()));
 for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.5;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
-const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.75;if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
 /* forces angulaires VSEPR : chaque paire de liaisons d'un même atome est
    ramenée vers l'angle idéal de son hybride (sn = liaisons σ + doublets :
    2→180°, 3→120°, 4→109,5°, 5→105°, 6→90°) — les angles et la planarité
@@ -1296,17 +1346,24 @@ for(const a of mem){const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)
 const sn=Math.min(6,bs.length+(a.lpDirs||[]).length),ideal=sn<=2?Math.PI:sn===3?2.0944:sn===4?1.9106:sn===5?1.8326:1.5708;
 for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
 const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local);const lu=u.length()||1e-6,lv=v.length()||1e-6;u.divideScalar(lu);v.divideScalar(lv);
-const co=Math.max(-1,Math.min(1,u.dot(v))),th=Math.acos(co),dth=Math.max(-.3,Math.min(.3,(th-ideal)*.12));
+const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C),idl=(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):ideal;
+const co=Math.max(-1,Math.min(1,u.dot(v))),th=Math.acos(co),dth=Math.max(-.6,Math.min(.6,(th-idl)*.25));
 const ax=new V3().crossVectors(u,v);if(ax.lengthSq()<1e-10)continue;
 const fB=new V3().crossVectors(ax,u).normalize(),fC=new V3().crossVectors(v,ax).normalize();
-F.get(B).addScaledVector(fB,-dth*lu*.045);F.get(C).addScaledVector(fC,-dth*lv*.045);F.get(a).addScaledVector(fB,dth*lu*.022).addScaledVector(fC,dth*lv*.022)}}
+F.get(B).addScaledVector(fB,-dth*lu*.07);F.get(C).addScaledVector(fC,-dth*lv*.07);F.get(a).addScaledVector(fB,dth*lu*.035).addScaledVector(fC,dth*lv*.035)}}
+/* planéité des systèmes π conjugués : les substitants d'une liaison double
+   sont projetés dans le plan défini par la liaison et un premier voisin */
+for(const[a,b,o]of ed){if(o<1.3)continue;
+const na=a.bonds.map(x=>x.a===a?x.b:x.a).filter(x=>x!==b),nb2=b.bonds.map(x=>x.a===b?x.b:x.a).filter(x=>x!==a);if(!na.length)continue;
+const ax=b.local.clone().sub(a.local).normalize(),nr=new V3().crossVectors(na[0].local.clone().sub(a.local),ax);if(nr.lengthSq()<1e-8)continue;nr.normalize();
+for(const x of na.slice(1).concat(nb2))F.get(x).addScaledVector(nr,-x.local.clone().sub(a.local).dot(nr)*.5)}
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 /* polissage final : longueurs de liaison resserrées seules (les angles restent
    posés par la phase principale, minimisation alternée longueurs/angles) */
 for(let it=0;it<400;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
 for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.4;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
-const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.9;if(l<mn){d.multiplyScalar((mn-l)*.25/l);F.get(a).sub(d);F.get(b).add(d)}}
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.75;if(l<mn){d.multiplyScalar((mn-l)*.25/l);F.get(a).sub(d);F.get(b).add(d)}}
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
 /* embedding sphérique exact des fullerènes : détection STRUCTURELLE (graphe
@@ -1320,13 +1377,13 @@ const adj=Array.from({length:n},()=>[]);
 for(let i=0;i<n;i++)mem[i].bonds.forEach(b=>{if(b.fl==='lattice')return;const o=b.a===mem[i]?b.b:b.a,j=mem.indexOf(o);if(j>i&&!adj[i].includes(j)){adj[i].push(j);adj[j].push(i)}});
 if(adj.some(l=>l.length!==3))return false;
 let Lm=0,cnt=0;
-for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));if(b){Lm+=blen(mem[i],mem[j],b.fl,b.order);cnt++}}
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));if(b){Lm+=blen(mem[i],mem[j],b.fl,b.fo||b.order);cnt++}}
 if(!cnt)return false;Lm/=cnt;
 const pos=mem.map(a=>{const v=(a.local&&a.local.lengthSq&&a.local.lengthSq()>1e-9)?a.local.clone():new V3(swRand()-.5,swRand()-.5,swRand()-.5);if(v.lengthSq()<1e-9)v.set(1,0,0);return v.normalize().multiplyScalar(Lm*2.5)});
 /* relaxation sphérique (Tutte stabilisé) : ressorts + répulsion + rayon */
 for(let k=0;k<500;k++){
 const F=Array.from({length:n},()=>new V3());
-for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));const L0=b?blen(mem[i],mem[j],b.fl,b.order):Lm;
+for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));const L0=b?blen(mem[i],mem[j],b.fl,b.fo||b.order):Lm;
 const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,f=(l-L0)*.5;d.multiplyScalar(f/l);F[i].add(d);F[j].sub(d)}
 for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if(adj[i].includes(j))continue;const d=pos[j].clone().sub(pos[i]),l2=d.lengthSq()||1e-9;if(l2>16)continue;d.multiplyScalar(.9/l2/Math.sqrt(l2));F[i].sub(d);F[j].add(d)}
 let rm=0;for(let i=0;i<n;i++)rm+=pos[i].length();rm=Math.max(rm/n,.5);
@@ -1367,22 +1424,75 @@ if(p5!==12||fs.some(x=>x!==5&&x!==6))return false;
 /* géométrie validée : polissage final des longueurs (π plus courtes) */
 for(let it=0;it<250;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
 for(let i=0;i<n;i++)for(const j of adj[i])if(j>i){const b=mem[i].bonds.find(b2=>(b2.a===mem[i]&&b2.b===mem[j])||(b2.a===mem[j]&&b2.b===mem[i]));if(!b)continue;
-const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,tgt=blen(mem[i],mem[j],b.fl,b.order),f=(l-tgt)*.35;d.multiplyScalar(f/l);F.get(mem[i]).add(d);F.get(mem[j]).sub(d)}
+const d=pos[j].clone().sub(pos[i]),l=d.length()||1e-6,tgt=blen(mem[i],mem[j],b.fl,b.fo||b.order),f=(l-tgt)*.35;d.multiplyScalar(f/l);F.get(mem[i]).add(d);F.get(mem[j]).sub(d)}
 mem.forEach((a,i)=>pos[i].add(F.get(a).multiplyScalar(.2)))}
 mem.forEach((a,i)=>{a.local.copy(pos[i]);a.lpDirs=[]});
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(n);mem.forEach(a=>a.local.sub(c));
 return true}
+function geomE(m){const mem=m.members;let E=0;
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice'||!b.b||!b.b.local)return;const L=blen(a,b,b.fl,b.fo||b.order),d=(a.local.distanceTo(b.b.local)-L)/L;E+=d*d*d}));
+mem.forEach(a=>{const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)return;
+for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
+if(!B||!C||!B.local||!C.local)return;const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local),lu=u.length()||1e-6,lv=v.length()||1e-6;
+const th=Math.acos(Math.max(-1,Math.min(1,u.dot(v)/(lu*lv))));
+const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C),idl=(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):th;
+const d=th-idl;E+=d*d}});return E}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
 if(fullereneEmbed(m))return;
-const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null]];
-while(q.length){const[a,pd]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
-let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
-const{ds,lpI,chI}=slots(a.bonds.length+lp,lp);let av=chI.slice();
-if(pd){let k=0,bd=-9;av.forEach((si,j)=>{const t=ds[si].dot(pd);if(t>bd){bd=t;k=j}});const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],pd);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
-a.lpDirs=lpI.map(i=>ds[i]);
-a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;if(seen.has(o))return;const d=(av.length?ds[av.shift()]:new V3(gs(),gs(),gs())).clone().normalize();o.local=a.local.clone().addScaledVector(d,blen(a,o,b.fl,b.order));seen.add(o);q.push([o,d.clone().negate()])})}
+const R=mem.length<=60?6:mem.length<=150?3:1;
+let bestE=1e18;const best=mem.map(a=>a.local.clone()),orig=mem.map(a=>a.local.clone());
+for(let r=0;r<R;r++){
+if(r>0)mem.forEach((a,i)=>a.local.copy(orig[i]).add(new V3(gs(),gs(),gs()).multiplyScalar(2.5)));
+bfsEmbed(m);relax(m);
+const E=geomE(m);if(E<bestE){bestE=E;mem.forEach((a,i)=>best[i].copy(a.local))}
+mem.forEach((a,i)=>a.local.copy(orig[i]))}
+mem.forEach((a,i)=>a.local.copy(best[i]));
 relax(m);
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
+function bfsEmbed(m){const mem=m.members;
+const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null,null]];
+while(q.length){const[a,pd,pa]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);
+let lp=Math.max(0,Math.floor((a.ve-cov)/2));if(a.q>0&&isM(a.Z))lp=0;lp=Math.min(lp,a.q?Math.max(0,4-a.bonds.length):Math.max(0,7-a.bonds.length));
+const per=Z=>Z<=2?1:Z<=10?2:Z<=18?3:Z<=36?4:Z<=54?5:Z<=86?6:7,nbs=a.bonds.map(b=>b.a===a?b.b:b.a),
+wl=lp===0?1:per(a.Z)<=2?1.4:nbs.every(o=>o.Z===1)?3.8:1.7;
+const{ds,lpI,chI}=slots(a.bonds.length+lp,lp,wl);a.dirOf=new Map();let av=chI.slice();
+if(pd){let k=0,bd=-9;av.forEach((si,j)=>{const t=ds[si].dot(pd);if(t>bd){bd=t;k=j}});const qt=new THREE.Quaternion().setFromUnitVectors(ds[av[k]],pd);ds.forEach(d=>d.applyQuaternion(qt));av.splice(k,1)}
+a.lpDirs=lpI.map(i=>ds[i]);
+a.bonds.forEach(b=>{const o=b.a===a?b.b:b.a;
+if(pa&&o===pa){a.dirOf.set(o,pd.clone());return}
+if(seen.has(o)){if(av.length){const dir=o.local.clone().sub(a.local).normalize();let bi=0,bd=-9;
+av.forEach((si,j)=>{const t=ds[si].dot(dir);if(t>bd){bd=t;bi=j}});a.dirOf.set(o,ds[av.splice(bi,1)[0]].clone())}return}
+let d=null;
+if(av.length&&o.local.lengthSq()>1e-9){const L=blen(a,o,b.fl,b.fo||b.order);let bi=0,bdd=1e18;
+av.forEach((si,j)=>{const dd=a.local.clone().addScaledVector(ds[si],L).distanceToSquared(o.local);if(dd<bdd){bdd=dd;bi=j}});
+d=ds[av.splice(bi,1)[0]].clone()}
+else if(av.length)d=ds[av.shift()];
+d=(d||new V3(gs(),gs(),gs())).clone().normalize();a.dirOf.set(o,d.clone());
+o.local.copy(a.local).addScaledVector(d,blen(a,o,b.fl,b.fo||b.order));seen.add(o);q.push([o,d.clone().negate(),a])})}}
+
+/* Ordres de liaison π par Hückel : diagonalisation de Jacobi de la matrice
+   du système π (hétéroatomes : couplages C=N 0,5 et C=O 1), remplissage
+   par niveaux dégénérés, ordre = 1 + population π de la liaison. Supprime
+   l'alternance simple/double artificielle : benzène 1,667 partout, éthène
+   2,0, butadiène 1,894/1,447/1,894, C60 : liaisons 6:6 plus courtes que 5:6. */
+function huckel(bs){const pi=new Map(),t3=new Set();bs.forEach(b=>{delete b.fo;if(b.order>=3){t3.add(b.a);t3.add(b.b)}});
+bs.forEach(b=>{if(b.order===2&&b.fl!=='lattice'&&!t3.has(b.a)&&!t3.has(b.b)){pi.set(b.a,1);pi.set(b.b,1)}});
+const at=[...pi.keys()],n=at.length;if(n<2||n>160)return;
+const ix=new Map(at.map((a,i)=>[a,i])),M=Array.from({length:n},()=>new Float64Array(n));
+at.forEach((a,i)=>{M[i][i]=a.Z===7?.5:a.Z===8?1:0});
+bs.forEach(b=>{const i=ix.get(b.a),j=ix.get(b.b);if(i!==undefined&&j!==undefined&&b.fl!=='lattice')M[i][j]=M[j][i]=1});
+const Vv=Array.from({length:n},(_,i)=>{const r=new Float64Array(n);r[i]=1;return r});
+for(let sw=0;sw<40;sw++){let off=0;for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=M[p][q]*M[p][q];if(off<1e-16)break;
+for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){const apq=M[p][q];if(Math.abs(apq)<1e-13)continue;
+const th=(M[q][q]-M[p][p])/(2*apq),t=(th<0?-1:1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+for(let k=0;k<n;k++){const a=M[k][p],b=M[k][q];M[k][p]=c*a-s*b;M[k][q]=s*a+c*b}
+for(let k=0;k<n;k++){const a=M[p][k],b=M[q][k];M[p][k]=c*a-s*b;M[q][k]=s*a+c*b}
+for(let k=0;k<n;k++){const a=Vv[k][p],b=Vv[k][q];Vv[k][p]=c*a-s*b;Vv[k][q]=s*a+c*b}}}
+const ev=at.map((_,k)=>M[k][k]),ord=ev.map((_,k)=>k).sort((x,y)=>ev[y]-ev[x]),occ=new Float64Array(n);let rem=n;
+for(let g=0;g<n&&rem>0;){let h=g;while(h+1<n&&Math.abs(ev[ord[h+1]]-ev[ord[g]])<1e-6)h++;
+const sz=h-g+1,e=Math.min(rem,2*sz);for(let k=g;k<=h;k++)occ[ord[k]]=e/sz;rem-=e;g=h+1}
+bs.forEach(b=>{const i=ix.get(b.a),j=ix.get(b.b);if(i===undefined||j===undefined||b.fl==='lattice')return;
+let p=0;for(let k=0;k<n;k++)p+=occ[k]*Vv[i][k]*Vv[j][k];b.fo=1+p})}
 
 /* ============================================================
    NAVIGATION & RESOLVE
@@ -1404,6 +1514,7 @@ function focusOn(A, off, dist){
 
 function resolve(quiet){
     const res=solve(atoms);
+    huckel(res.bonds);
     atoms.forEach(A=>{if(A.vq!==A.q)build(A);props(A)});
     mols=res.mols;mols.forEach(layout);mols.forEach(m=>m.members.forEach(a=>a.mol=m));
     const Pab=Math.abs(st.P),bc=st.P<0?Math.min(1.25,Math.pow(Math.max(Pab,1e5)/1e5,1/30)):Math.min(1.02,Math.max(.8,Math.pow(Math.max(Pab,1e5)/1e5,-1/24)));
@@ -1767,7 +1878,7 @@ canvas.addEventListener('pointermove',e=>{
   if(!ray.ray.intersectPlane(dragPlane,dragPt))return;
   const A=drag.A;A.pos.copy(dragPt);
   for(let i=A.bonds.length-1;i>=0;i--){const b=A.bonds[i],o=b.a===A?b.b:b.a;
-  if(A.pos.distanceTo(o.pos)>blen(A,o,b.fl,b.order)*2.6){
+  if(A.pos.distanceTo(o.pos)>blen(A,o,b.fl,b.fo||b.order)*2.6){
     A.bonds.splice(i,1);const k=o.bonds.indexOf(b);if(k>=0)o.bonds.splice(k,1);
     A.mb=A.mb.filter(x=>x!==o);o.mb=o.mb.filter(x=>x!==A);
     coolSet(A,o);
