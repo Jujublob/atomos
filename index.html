@@ -69,6 +69,7 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 .sr .sd{color:var(--dim);font-size:8px;white-space:nowrap}
 .sr0{font-size:9px;color:var(--dim);text-align:center;padding:4px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#calcStatus{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:21;padding:8px 16px;border-radius:12px;background:rgba(10,14,22,.9);border:1px solid rgba(245,179,82,.45);color:#ffd9a0;font:11px 'JetBrains Mono',monospace;letter-spacing:.08em;display:none;pointer-events:none;white-space:nowrap}
 .tm{padding:8px 18px;border-radius:999px;background:rgba(8,11,19,.92);border:1px solid rgba(255,255,255,.14);font-size:10.5px;letter-spacing:.1em;animation:tin .4s both;max-width:88vw;text-align:center}
 .tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}}
@@ -144,7 +145,7 @@ body.spec #pt{display:none!important}
 </aside>
 
 <div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div><div id="saves"><div class="sh"><span>Chambres enregistrées</span><button class="ib" id="bSave" title="Enregistrer la chambre actuelle">💾</button></div><div id="svL"></div></div></div>
-<div id="toast"></div><div id="scale"></div>
+<div id="toast"></div><div id="calcStatus"></div><div id="scale"></div>
 <div id="qcd" class="glass" style="position:fixed;bottom:14px;left:14px;z-index:11;padding:8px 12px;border-radius:10px;font:9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none">
 <b style="color:#ff5b4b">● u</b> quark up (+⅔) &nbsp; <b style="color:#4aa3ff">● d</b> quark down (−⅓) &nbsp; <b style="color:#9fef9f">〜</b> gluon (force forte) &nbsp; <b style="color:#fff">·</b> e⁻ : ponctuel, sans structure</div>
 <div id="tp" class="glass"><div id="tpH"><button class="ib" id="tpTg" title="Replier (Y)">▾</button><span id="tpT">Conditions · Température &amp; Pression</span><span id="tpS">—</span></div>
@@ -1137,7 +1138,7 @@ p[i*3]=Math.cos(th)*r;p[i*3+1]=y;p[i*3+2]=Math.sin(th)*r},{sz:.11,al:.5,sp:.12,m
 const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const sphG=new THREE.SphereGeometry(1,48,32),cylG=new THREE.CylinderGeometry(.03,.03,1,8,1,true),lensG=new THREE.SphereGeometry(.5,16,12);
 const lensM=new THREE.ShaderMaterial({uniforms:{uK:U.uK},vertexShader:LN_V,fragmentShader:LN_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-const bondM=['#7cd6ff','k','a','#ffd9a0'].map(()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+const bondM=['#7cd6ff','k','a','#ffd9a0'].map(c=>new THREE.MeshBasicMaterial({color:c[0]==='#'?c:0xffffff,transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 bondM.push(new THREE.MeshBasicMaterial({color:'#b9c6d4',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 const spM=new THREE.ShaderMaterial({uniforms:{uPS:U.uPS},vertexShader:SP_V,fragmentShader:SP_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const ringM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -1264,7 +1265,8 @@ function cloud(A){if(A.cloud){A.group.remove(A.cloud);A.cloud.geometry.dispose()
 const p=[],s=[],w=[],add=(v,k)=>{p.push(v.x,v.y,v.z);s.push(Math.random(),Math.random(),Math.random(),Math.random());w.push(k)};
 for(const n in A.sh)if(+n<A.nv){const R=A.Rn+.25+Math.max(0,(.55*A.Rv-A.Rn-.25))*(n-1)/Math.max(A.nv-1,1),c=Math.min(50,16+A.sh[n]*2);
 for(let i=0;i<c;i++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(R*(.94+Math.random()*.12));add(v,0)}ringsOf(A,+n,R)}
-const lobes=[];A.bonds.forEach(b=>{const o=b.a===A?b.b:b.a;lobes.push({d:o.home.clone().sub(A.home).normalize(),b:true,L:blen(A,o,b.fl,b.fo||b.order)/2,n:110+60*b.order})});
+const lobes=[];const thin=Math.min(1,Math.sqrt(12/(A.mol?A.mol.members.length:1)));
+A.bonds.forEach(b=>{const o=b.a===A?b.b:b.a;lobes.push({d:o.home.clone().sub(A.home).normalize(),b:true,L:blen(A,o,b.fl,b.fo||b.order)/2,n:Math.round((110+60*b.order)*thin)})});
 (A.lpDirs||[]).forEach(d=>lobes.push({d,b:false,n:80}));
 if(!lobes.length){for(let i=0;i<300;i++)add(new V3(gs(),gs(),gs()).normalize().multiplyScalar(A.Rv*(.88+Math.random()*.2)),1);
 const m=Math.max(1,A.ve);for(let i=0;i<m;i++){const[u,v]=perp(new V3(gs(),gs(),gs()).normalize());A.spk.push({c:new V3(),u,v,r:A.Rv*.95,w:.9+Math.random()*.6,ph:Math.random()*TAU})}}
@@ -1330,14 +1332,97 @@ a.dirOf.set(o,d);o.local.copy(a.local).addScaledVector(d,blen(a,o,b.fl,b.fo||b.o
 else if(av.length){const dir=o.local.clone().sub(a.local).normalize();let bi=0,bd=-9;
 av.forEach((si,j)=>{const t=ds[si].dot(dir);if(t>bd){bd=t;bi=j}});
 a.dirOf.set(o,ds[av.splice(bi,1)[0]].clone())}})}}
+/* cycles tendus : un atome dans un cycle à 3 (60°) ou 4 (90°) atomes ne suit
+   plus le tétraèdre (109,5°) — cubane, cyclopropane, prismes… Détecté une fois
+   par relax (m.strained) : reEmbed y est suspendu, sinon il écraserait le cube. */
+const nbH=x=>x.bonds.filter(b=>b.fl!=='lattice').map(b=>b.a===x?b.b:b.a);
+const ringN=(a,B,C)=>{if(nbH(B).includes(C))return 3;
+for(const x of nbH(B))if(x!==a&&nbH(x).includes(C))return 4;
+for(const x of nbH(B))for(const y of nbH(x))if(y!==B&&y!==a&&nbH(y).includes(C))return 5;
+return 0};
+const ringIdeal=(a,B,C,d)=>{const n=ringN(a,B,C);return n===3?1.0472:n===4?1.5708:n===5?1.8850:d};
+/* faces d'une cage par système de rotation (voisins triés par angle autour
+   de l'axe radial, molécule convexe) : parcours des arêtes dirigées, chaque
+   face est parcourue exactement une fois — générique, sans gabarit */
+/* embedding par géométrie de distances (Havel) : distances de graphe →
+   cible d(k)=L·√k (exact pour les cages régulières : cube a, a√2, a√3 ;
+   hexagone 2L en para), matrice métrique double-centrée, top-3 vecteurs
+   propres par itération de puissance avec déflation — générique, sans
+   gabarit, donne une graine globale correcte que relax polit */
+function dgEmbed(m){const mem=m.members,n=mem.length;if(n<4||n>40)return false;
+const idx=new Map(mem.map((a,i)=>[a,i]));
+const adj=mem.map(a=>a.bonds.filter(b=>b.fl!=='lattice').map(b=>idx.get(b.a===a?b.b:b.a)).filter(j=>j!==undefined));
+if(adj.some(l=>!l.length))return false;
+let L=0,c=0;mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice'){L+=blen(a,b.b,b.fl,b.fo||b.order);c++}}));
+if(!c)return false;L/=c;
+/* squelette LOURD uniquement : les H (pendants) fausseraient la métrique
+   (leurs distances de graphe passent par l'hôte) — ils sont accrochés après */
+const heavy=[];for(let i=0;i<n;i++)if(mem[i].Z!==1)heavy.push(i);
+const nh=heavy.length;if(nh<4)return false;
+const hidx=new Map(heavy.map((g,k)=>[g,k]));
+const adjh=heavy.map(g=>adj[g].map(j=>hidx.get(j)).filter(x=>x!==undefined));
+const D=Array.from({length:nh},()=>new Array(nh).fill(1e9));
+for(let i=0;i<nh;i++){D[i][i]=0;const q=[i];for(let h2=0;h2<q.length;h2++){const u=q[h2];for(const v of adjh[u])if(D[i][v]>D[i][u]+1){D[i][v]=D[i][u]+1;q.push(v)}}}
+if(D.some(r=>r.some(d=>!isFinite(d))))return false;
+const sq=Array.from({length:nh},(_,i)=>Array.from({length:nh},(_,j)=>L*L*D[i][j]));
+const mrow=new Array(nh).fill(0);let mtot=0;
+for(let i=0;i<nh;i++)for(let j=0;j<nh;j++){mrow[i]+=sq[i][j]/nh;mtot+=sq[i][j]/(nh*nh)}
+const M=Array.from({length:nh},(_,i)=>Array.from({length:nh},(_,j)=>-.5*(sq[i][j]-mrow[i]-mrow[j]+mtot)));
+const V=Array.from({length:nh},()=>new Array(3).fill(0));
+const U=[];/* vecteurs propres UNITAIRES pour la déflation */
+for(let k=0;k<3;k++){let v=new Array(nh).fill(0);for(let i=0;i<nh;i++)v[i]=Math.sin(i*12.9898+k*78.233)*43758.5453%1;
+let lam=0;
+for(let it=0;it<200;it++){const w=new Array(nh).fill(0);
+for(let i=0;i<nh;i++){let s2=0;for(let j=0;j<nh;j++)s2+=M[i][j]*v[j];w[i]=s2}
+for(let kk=0;kk<k;kk++){const uk=U[kk];let dp=0;for(let i=0;i<nh;i++)dp+=w[i]*uk[i];for(let i=0;i<nh;i++)w[i]-=dp*uk[i]}
+let no=0;for(let i=0;i<nh;i++)no+=w[i]*w[i];if(no<1e-18)break;
+const nl=Math.sqrt(no);for(let i=0;i<nh;i++)w[i]/=nl;
+lam=0;for(let i=0;i<nh;i++){let s2=0;for(let j=0;j<nh;j++)s2+=M[i][j]*w[j];lam+=s2*w[i]}
+v=w}
+if(lam<=0)return false;
+U.push(v);
+for(let i=0;i<nh;i++)V[i][k]=v[i]*Math.sqrt(lam)}
+heavy.forEach((g,k)=>mem[g].local.set(V[k][0],V[k][1],V[k][2]));
+/* accroche des H : direction opposée à la somme des voisins lourds de l'hôte */
+mem.forEach((a,i)=>{if(a.Z!==1)return;const b2=a.bonds.find(b=>b.fl!=='lattice'&&(b.a===a?b.b:b.a).Z!==1);if(!b2)return;
+const host=b2.a===a?b2.b:b2.a;const nb2=host.bonds.filter(x=>x.fl!=='lattice').map(x=>x.a===host?x.b:x.a).filter(o=>o!==a&&o.Z!==1);
+let dir;if(nb2.length){dir=host.local.clone();nb2.forEach(o=>dir.sub(o.local.clone().divideScalar(nb2.length)))}
+else dir=host.local.clone().sub(new V3());
+if(dir.lengthSq()<1e-9)dir.set(0,0,1);
+a.local.copy(host.local).addScaledVector(dir.normalize(),blen(host,a,b2.fl,b2.fo||b2.order))});
+return true}
+function faceRings(m){const mem=m.members,n=mem.length;if(n<8)return[];
+const idx=new Map(mem.map((a,i)=>[a,i]));
+const C0=new V3();mem.forEach(a=>C0.add(a.local));C0.divideScalar(n);
+const rot=mem.map(a=>{const nb=a.bonds.filter(b=>b.fl!=='lattice').map(b=>b.a===a?b.b:b.a);
+const ax=a.local.clone().sub(C0);if(ax.lengthSq()<1e-9)ax.set(0,0,1);ax.normalize();
+const e1=new V3().crossVectors(ax,Math.abs(ax.x)<.7?new V3(1,0,0):new V3(0,1,0)).normalize();
+const e2=new V3().crossVectors(ax,e1);
+return nb.map(o=>({o,k:Math.atan2(o.local.clone().sub(a.local).dot(e2),o.local.clone().sub(a.local).dot(e1))}))
+.sort((A,B)=>A.k-B.k).map(x=>x.o)});
+const keyD=(i,j)=>i*n+j;const succ=new Map();
+mem.forEach((a,i)=>rot[i].forEach(o=>{const Rj=rot[idx.get(o)],jo=idx.get(o);if(!Rj||jo===undefined)return;const q=Rj.indexOf(a);
+succ.set(keyD(i,jo),Rj[(q-1+Rj.length)%Rj.length])}));
+const vis=new Set(),faces=[];
+for(let i=0;i<n;i++)for(const j of rot[i].map(x=>idx.get(x))){
+if(j===undefined||vis.has(keyD(i,j)))continue;const f=[];let cur=i,nx=j;
+while(!vis.has(keyD(cur,nx))&&f.length<8){vis.add(keyD(cur,nx));f.push(cur);
+const nn=succ.get(keyD(cur,nx));if(nn===undefined)break;cur=nx;nx=nn}
+if(f.length>=3&&f.length<=8)faces.push(f)}
+return faces}
 function relax(m){const mem=m.members;if(mem.length<3)return;const ed=[];
 mem.forEach(a=>a.bonds.forEach(b=>{if(b.a===a&&b.fl!=='lattice')ed.push([a,b.b,b.fo||b.order,b.fl])}));
+m.strained=mem.some(a=>{const bs=a.bonds.filter(b=>b.fl!=='lattice');for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(ringN(a,B,C))return true}return false});
 if(!ed.length)return;
-const iters=mem.length>400?200:mem.length>150?400:600;
-for(let it=0;it<iters;it++){if(it%150===149)reEmbed(m);const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+const iters=mem.length>400?200:mem.length>150?400:(m.strained?(m._boost?2000:1000):600);
+for(let it=0;it<iters;it++){if(it%150===149&&!m.strained)reEmbed(m);const F=new Map();mem.forEach(a=>F.set(a,new V3()));
+/* direction "vers l'extérieur" par atome pour les cages contraintes : calculée
+   UNE fois par itération (les positions sont fixes pendant la boucle de forces),
+   sinon la cible bouge à chaque paire et le cube oscille */
+let OUT=null;if(m.strained){OUT=new Map();mem.forEach(a=>{const hb=a.bonds.filter(b2=>b2.fl!=='lattice'&&(b2.a===a?b2.b:b2.a).Z!==1);if(hb.length>=3){const o=hb.reduce((s2,b2)=>{const n=b2.a===a?b2.b:b2.a;return s2.add(n.local.clone().sub(a.local).normalize())},new V3()).negate();if(o.lengthSq()>1e-6)OUT.set(a,o.normalize())}})}
 for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.5;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
-const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.75;if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
+const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*(m.strained?.6:.75);if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
 /* forces angulaires VSEPR : chaque paire de liaisons d'un même atome est
    ramenée vers l'angle idéal de son hybride (sn = liaisons σ + doublets :
    2→180°, 3→120°, 4→109,5°, 5→105°, 6→90°) — les angles et la planarité
@@ -1346,17 +1431,44 @@ for(const a of mem){const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)
 const sn=Math.min(6,bs.length+(a.lpDirs||[]).length),ideal=sn<=2?Math.PI:sn===3?2.0944:sn===4?1.9106:sn===5?1.8326:1.5708;
 for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
 const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local);const lu=u.length()||1e-6,lv=v.length()||1e-6;u.divideScalar(lu);v.divideScalar(lv);
-const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C),idl=(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):ideal;
-const co=Math.max(-1,Math.min(1,u.dot(v))),th=Math.acos(co),dth=Math.max(-.6,Math.min(.6,(th-idl)*.25));
-const ax=new V3().crossVectors(u,v);if(ax.lengthSq()<1e-10)continue;
+const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C);let idl=ringIdeal(a,B,C,(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):ideal);
+let gain=.25,cap=.6;
+if(m.strained&&B.Z!==1&&C.Z!==1){gain=m._boost?1:.25;cap=m._boost?3:.6}
+if(m.strained&&(B.Z===1||C.Z===1)){const out=OUT&&OUT.get(a);if(!out)continue;
+/* C–C–H réel du cubane = 125,3° : l'hydrogène fuit le long de -Σ(voisins lourds) ;
+   gain doux (0,08) pour ne pas déstabiliser le cage pendant que les angles C-C-C
+   se ferment à 90° */
+idl=Math.acos(Math.max(-1,Math.min(1,out.dot(B.Z===1?v:u))));gain=.08;cap=.3}
+const co=Math.max(-1,Math.min(1,u.dot(v))),th=Math.acos(co),dth=Math.max(-cap,Math.min(cap,(th-idl)*gain));
+const ax=new V3().crossVectors(u,v);
+/* angle dégénéré (≈0° ou ≈180°, sommet inversé) : le couple s'annule et la
+   force disparaît — on fournit un axe ⟂ arbitraire ; près de 0° tout mouvement
+   perpendiculaire ouvre l'angle, près de 180° il le referme, donc le sens
+   de la force reste correct quel que soit l'axe choisi */
+if(ax.lengthSq()<1e-6){const h=Math.abs(u.x)<.7?new V3(1,0,0):new V3(0,1,0);ax.crossVectors(u,h)}
+if(ax.lengthSq()<1e-10)continue;
 const fB=new V3().crossVectors(ax,u).normalize(),fC=new V3().crossVectors(v,ax).normalize();
-F.get(B).addScaledVector(fB,-dth*lu*.07);F.get(C).addScaledVector(fC,-dth*lv*.07);F.get(a).addScaledVector(fB,dth*lu*.035).addScaledVector(fC,dth*lv*.035)}}
+const LV=m._boost?.28:.07,LC=m._boost?.14:.035;
+F.get(B).addScaledVector(fB,-dth*lu*LV);F.get(C).addScaledVector(fC,-dth*lv*LV);F.get(a).addScaledVector(fB,dth*lu*LC).addScaledVector(fC,dth*lv*LC)}}
 /* planéité des systèmes π conjugués : les substitants d'une liaison double
    sont projetés dans le plan défini par la liaison et un premier voisin */
 for(const[a,b,o]of ed){if(o<1.3)continue;
 const na=a.bonds.map(x=>x.a===a?x.b:x.a).filter(x=>x!==b),nb2=b.bonds.map(x=>x.a===b?x.b:x.a).filter(x=>x!==a);if(!na.length)continue;
 const ax=b.local.clone().sub(a.local).normalize(),nr=new V3().crossVectors(na[0].local.clone().sub(a.local),ax);if(nr.lengthSq()<1e-8)continue;nr.normalize();
 for(const x of na.slice(1).concat(nb2))F.get(x).addScaledVector(nr,-x.local.clone().sub(a.local).dot(nr)*.5)}
+/* planéité des faces de cage (détection par graphe, sans gabarit) : chaque
+   sommet d'une face est ramené vers le plan moyen de la face — déplie les
+   faces carrées tordues qui piègent le cubane dans un minimum local */
+if(m._boost&&m._faces&&it%20===19)for(const f of m._faces){if(f.length<3||f.length>6)continue;
+const c=new V3();f.forEach(i=>c.add(mem[i].local));c.divideScalar(f.length);
+let nr=new V3();for(let k=0;k<f.length;k++){const p=mem[f[k]].local.clone().sub(c),q=mem[f[(k+1)%f.length]].local.clone().sub(c);nr.add(new V3().crossVectors(p,q))}
+if(nr.lengthSq()<1e-10)continue;nr.normalize();
+f.forEach(i=>{const d=mem[i].local.clone().sub(c).dot(nr);F.get(mem[i]).addScaledVector(nr,-d*.4)})}
+/* recuit simulé pour les cages contraintes : gigue décroissante pendant la
+   première moitié — permet d'échapper aux minima locaux (faces pliées) et de
+   tomber dans le puits vraiment cubique, qui est un point fixe exact de toutes
+   les forces (arêtes = blen, angles 90°, H à 125,3°) */
+if(m.strained&&m._anneal!==false&&it<iters/2)mem.forEach(a=>F.get(a).add(new V3(gs(),gs(),gs()).multiplyScalar((m._boost?.3:.15)*(1-it/(iters/2)))));
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 /* polissage final : longueurs de liaison resserrées seules (les angles restent
    posés par la phase principale, minimisation alternée longueurs/angles) */
@@ -1430,24 +1542,79 @@ mem.forEach((a,i)=>{a.local.copy(pos[i]);a.lpDirs=[]});
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(n);mem.forEach(a=>a.local.sub(c));
 return true}
 function geomE(m){const mem=m.members;let E=0;
-mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice'||!b.b||!b.b.local)return;const L=blen(a,b,b.fl,b.fo||b.order),d=(a.local.distanceTo(b.b.local)-L)/L;E+=d*d*d}));
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice'||!b.b||!b.b.local)return;const L=blen(a,b,b.fl,b.fo||b.order),d=(a.local.distanceTo(b.b.local)-L)/L;E+=d*d /* d³ serait négatif si comprimé : l'énergie doit toujours être positive */}));
 mem.forEach(a=>{const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)return;
 for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
 if(!B||!C||!B.local||!C.local)return;const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local),lu=u.length()||1e-6,lv=v.length()||1e-6;
-const th=Math.acos(Math.max(-1,Math.min(1,u.dot(v)/(lu*lv))));
-const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C),idl=(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):th;
-const d=th-idl;E+=d*d}});return E}
+/* u,v normalisés : sinon out·v dépasse ±1 (idl fantôme 0°/180°) et chaque
+   molécule contrainte porte ~22 d'énergie inventée, ce qui fausse la sélection */
+u.divideScalar(lu);v.divideScalar(lv);
+const th=Math.acos(Math.max(-1,Math.min(1,u.dot(v))));
+const dB=a.dirOf&&a.dirOf.get(B),dC=a.dirOf&&a.dirOf.get(C);let idl=ringIdeal(a,B,C,(dB&&dC)?Math.acos(Math.max(-1,Math.min(1,dB.dot(dC)))):th);
+if(m.strained&&(B.Z===1||C.Z===1)){const hb=a.bonds.filter(b2=>b2.fl!=='lattice'&&(b2.a===a?b2.b:b2.a).Z!==1);
+if(hb.length<3)continue;
+const out=hb.reduce((s2,b2)=>{const o=b2.a===a?b2.b:b2.a;return s2.add(o.local.clone().sub(a.local).normalize())},new V3()).negate().normalize();
+idl=Math.acos(Math.max(-1,Math.min(1,out.dot(B.Z===1?v:u))))}
+const d=th-idl;E+=d*d}});
+/* planéité π : comme relax, les substituants d'une liaison multiple sont
+   pénalisés hors du plan — sinon la sélection multi-démarrage peut préférer
+   un benzène tordu dont liaisons et angles sont pourtant bons */
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice')return;const o=b.fo||b.order;if(o<1.3)return;const b2=b.b;if(!b2||!b2.local)return;
+const na=a.bonds.map(x=>x.a===a?x.b:x.a).filter(x=>x!==b2);if(!na.length)return;
+const ax=b2.local.clone().sub(a.local).normalize(),nr=new V3().crossVectors(na[0].local.clone().sub(a.local),ax);if(nr.lengthSq()<1e-8)return;nr.normalize();
+for(const x of na.slice(1).concat(b2.bonds.map(x=>x.a===b2?x.b:x.a).filter(x=>x!==a)))if(x&&x.local)E+=Math.pow(x.local.clone().sub(a.local).dot(nr),2)*.25}));
+return E}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
 if(fullereneEmbed(m))return;
-const R=mem.length<=60?6:mem.length<=150?3:1;
+/* candidat n°0 : la disposition physique actuelle des atomes (assemblage au
+   glisser-déposer). Si elle est étalée, elle participe à la sélection par
+   énergie — l'utilisateur qui dessine un cube obtient un cube. */
+let spr=0;{const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>spr+=a.local.distanceToSquared(c));spr=Math.sqrt(spr/mem.length)}
+let usePhy=spr>1.5;
+/* le candidat physique n'est valable que si aucune paire n'est confondue
+   (sinon relaxation dégénérée : NaN, atomes superposés) */
+if(usePhy)for(let i=0;i<mem.length&&usePhy;i++)for(let j=i+1;j<mem.length;j++){const d=mem[i].local.distanceTo(mem[j].local);if(!(d>1)||!isFinite(d)){usePhy=false;break}}
+/* état contraint calculé ici : relax ne le pose qu'à l'intérieur, or le
+   choix de la graine DG se fait AVANT le premier relax */
+const strained=mem.some(a=>{const bs=a.bonds.filter(b=>b.fl!=='lattice');for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(ringN(a,B,C))return true}return false});
+const R=(mem.length<=60?6:mem.length<=150?3:1)+(usePhy?1:0);
 let bestE=1e18;const best=mem.map(a=>a.local.clone()),orig=mem.map(a=>a.local.clone());
-for(let r=0;r<R;r++){
-if(r>0)mem.forEach((a,i)=>a.local.copy(orig[i]).add(new V3(gs(),gs(),gs()).multiplyScalar(2.5)));
-bfsEmbed(m);relax(m);
+for(let r=(usePhy?-1:0);r<R;r++){
+let dgok=false;
+if(r>=0){dgok=(r===0&&strained&&mem.length<=24)?dgEmbed(m):false;
+if(!dgok)bfsEmbed(m);
+/* le jitter APRÈS l'embedding : sinon l'embedding (déterministe) écrase la
+   graine et tous les redémarrages convergent vers le même attracteur */
+/* graine DG : AUCUN jitter — le bassin cubique est étroit et le recuit
+   l'éjecterait ; la graine est déjà la bonne, relax ne fait que polir */
+mem.forEach((a,i)=>a.local.add(new V3(gs(),gs(),gs()).multiplyScalar(dgok?0:(.5+(r%4)*.45))))}
+/* r=-1 : positions physiques conservées, relaxation seule, sans ré-embedding ;
+   pas de recuit — si l'utilisateur a dessiné une bonne forme, on la garde.
+   La graine DG est déjà dans le bon bassin : pas de recuit non plus */
+m._anneal=dgok?false:r>=0;relax(m);
 const E=geomE(m);if(E<bestE){bestE=E;mem.forEach((a,i)=>best[i].copy(a.local))}
 mem.forEach((a,i)=>a.local.copy(orig[i]))}
 mem.forEach((a,i)=>a.local.copy(best[i]));
-relax(m);
+/* le relax final peut dégrader le meilleur état (dérive vers un minimum local
+   pire) : on ne le garde que s'il améliore réellement l'énergie géométrique */
+const E0=geomE(m);const snap=mem.map(a=>a.local.clone());
+m._anneal=false;relax(m);
+if(geomE(m)>E0)mem.forEach((a,i)=>a.local.copy(snap[i]));
+/* reformatage agressif des petites cages contraintes (cubane) : couples
+   angulaires renforcés + recuit ; retenu UNIQUEMENT si l'énergie chute */
+if(strained&&mem.length<=20){
+/* TOUTE la phase agressive est sous garde d'énergie : si l'état courant est
+   déjà excellent (cube parfait, E≈0), elle ne doit rien dégrader */
+const Epre=geomE(m);const spre=mem.map(a=>a.local.clone());
+m._faces=faceRings(m);m._boost=true;relax(m);m._boost=false;
+if(!(geomE(m)<Epre))mem.forEach((a,i)=>a.local.copy(spre[i]));
+/* sauts de bassin : coup aléatoire + re-relaxation boostée (avec planéité
+   des faces), on ne garde que si l'énergie géométrique baisse */
+let Eb=geomE(m);const sb=mem.map(a=>a.local.clone());
+m._boost=true;
+for(let k=0;k<10;k++){mem.forEach((a,i)=>a.local.copy(sb[i]).add(new V3(gs(),gs(),gs()).multiplyScalar(.9+(k%4)*.7)));
+relax(m);const E=geomE(m);if(E<Eb){Eb=E;mem.forEach((a,i)=>sb[i].copy(a.local))}}
+m._boost=false;mem.forEach((a,i)=>a.local.copy(sb[i]))}
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
 function bfsEmbed(m){const mem=m.members;
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null,null]];
@@ -1463,9 +1630,13 @@ if(pa&&o===pa){a.dirOf.set(o,pd.clone());return}
 if(seen.has(o)){if(av.length){const dir=o.local.clone().sub(a.local).normalize();let bi=0,bd=-9;
 av.forEach((si,j)=>{const t=ds[si].dot(dir);if(t>bd){bd=t;bi=j}});a.dirOf.set(o,ds[av.splice(bi,1)[0]].clone())}return}
 let d=null;
-if(av.length&&o.local.lengthSq()>1e-9){const L=blen(a,o,b.fl,b.fo||b.order);let bi=0,bdd=1e18;
-av.forEach((si,j)=>{const dd=a.local.clone().addScaledVector(ds[si],L).distanceToSquared(o.local);if(dd<bdd){bdd=dd;bi=j}});
-d=ds[av.splice(bi,1)[0]].clone()}
+if(av.length&&o.local.lengthSq()>1e-9){const L=blen(a,o,b.fl,b.fo||b.order);
+/* un atome neuf ne doit pas naître sur un occupant : slots libres d'abord,
+   sinon deux carbones peuvent se retrouver confondus et la relaxation vitrifie */
+const free=av.filter(si=>{const p=a.local.clone().addScaledVector(ds[si],L);return !mem.some(x=>x!==o&&x!==a&&seen.has(x)&&p.distanceToSquared(x.local)<L*L*.64)});
+const cand=free.length?free:av;let bi=cand[0],bdd=1e18;
+cand.forEach(si=>{const dd=a.local.clone().addScaledVector(ds[si],L).distanceToSquared(o.local);if(dd<bdd){bdd=dd;bi=si}});
+d=ds[av.splice(av.indexOf(bi),1)[0]].clone()}
 else if(av.length)d=ds[av.shift()];
 d=(d||new V3(gs(),gs(),gs())).clone().normalize();a.dirOf.set(o,d.clone());
 o.local.copy(a.local).addScaledVector(d,blen(a,o,b.fl,b.fo||b.order));seen.add(o);q.push([o,d.clone().negate(),a])})}}
@@ -1512,11 +1683,29 @@ function focusOn(A, off, dist){
   fly(c.clone().add(dir.multiplyScalar(dist||A.Rv*2.6)), c, 1.3);
 }
 
-function resolve(quiet){
+/* indicateur de progression : les gros calculs (fullerènes, multi-démarrage)
+   bloquent le fil principal — on affiche l'état AVANT, puis on laisse le
+   navigateur peindre (double rAF) avant de lancer la résolution */
+function calcShow(t){const e=$('calcStatus');e.textContent=t;e.style.display='block'}
+function calcEnd(t0,extra){const e=$('calcStatus');if(!t0){e.style.display='none';return}
+const s=((performance.now()-t0)/1000).toFixed(2);
+e.textContent=(extra||'Géométrie moléculaire optimisée')+' · '+s+' s';
+setTimeout(()=>{e.style.display='none'},2200)}
+const paintTick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+async function resolve(quiet){
+    const heavy=!quiet&&atoms.length>=20;
+    const t0=heavy?performance.now():0;
+    if(heavy){calcShow('Calcul de la forme moléculaire en cours…');await paintTick()}
+    try{
     const res=solve(atoms);
     huckel(res.bonds);
     atoms.forEach(A=>{if(A.vq!==A.q)build(A);props(A)});
-    mols=res.mols;mols.forEach(layout);mols.forEach(m=>m.members.forEach(a=>a.mol=m));
+    mols=res.mols;
+    /* la disposition physique (glisser-déposer) devient le candidat n°0 de layout :
+       recentrée dans l'espace local de chaque molécule */
+    mols.forEach(m=>{const c=new V3();m.members.forEach(a=>c.add(a.home));c.divideScalar(m.members.length);
+    m.members.forEach(a=>{if(!a.local)a.local=new V3();a.local.copy(a.home).sub(c)})});
+    mols.forEach(layout);mols.forEach(m=>m.members.forEach(a=>a.mol=m));
     const Pab=Math.abs(st.P),bc=st.P<0?Math.min(1.25,Math.pow(Math.max(Pab,1e5)/1e5,1/30)):Math.min(1.02,Math.max(.8,Math.pow(Math.max(Pab,1e5)/1e5,-1/24)));
     const done=[];mols.forEach(m=>{m.R=Math.max(...m.members.map(a=>a.local.length()*bc+a.Rv));let c=new V3();
     for(let t=0;t<900;t++){c=new V3(Math.cos(t*2.4)*t*.3,0,Math.sin(t*2.4)*t*.3*.75);if(done.every(d=>Math.hypot(d.c.x-c.x,d.c.z-c.z)>=d.R+m.R+.8))break}
@@ -1539,6 +1728,8 @@ function resolve(quiet){
       fly(camPos, ctl.target.clone(), 1.4);
     }
     refreshPhys();ui();report(res,quiet);if(!quiet)saveMolecules();
+    }catch(err){console.error('resolve:',err);if(!quiet)toast('⚠ Erreur de résolution (voir console)','warn')}
+    if(heavy)calcEnd(t0,mols.some(m=>m.strained)?'Géométrie approchée (cycle tendu)':'Géométrie moléculaire optimisée');
 }
 
 function report(res,quiet){const bar=$('mol');if(!mols.length){bar.textContent='—';return}
@@ -1733,7 +1924,7 @@ if(Zt>118){toast('⚠ Z = '+Zt+' : au-delà de l\'oganesson','err');return false
 if((UNB[Zt]||[]).includes(At)){toast('⚠ '+sup(At)+SYM[Zt]+' : nucléide non lié','err');return false}
 const tq=8e6*A.Z*B.Z/(Math.cbrt(A.A)+Math.cbrt(B.A));
 if(!manual&&st.T<tq){toast('⚠ Barrière coulombienne : T ≥ '+fmtT(tq)+' requise (actuellement '+fmtT(st.T)+')','err');return false}
-const dE=nucE(Zt,At)-nucE(A.Z,A.A)-nucE(B.Z,B.B);
+const dE=nucE(Zt,At)-nucE(A.Z,A.A)-nucE(B.Z,B.A);
 if(dE<=0){toast('⚠ Fusion endothermique (ΔE = '+dE.toFixed(2)+' MeV) : impossible','err');return false}
 const tgt=A.A>=B.A?A:B,o=tgt===A?B:A,oZ=o.Z,oA=o.A;
 tgt.q+=o.q;tgt.Z=Zt;tgt.A=At;tgt.radAt=0;build(tgt);props(tgt);remove(o);resolve(true);flashFx(tgt.pos);
@@ -2096,11 +2287,12 @@ if(A.sp){const a=A.sp.geometry.attributes.position;A.spk.forEach((s,i)=>{
     a.needsUpdate=true}
 if(A.cloud)A.cloud.visible=!plas&&!qgp;
 A.aura.material.opacity=(A.radical>0||A.free)?.1+.05*Math.sin(simT*3):(plas?.12+.06*Math.sin(simT*5+A.Z):0)});
+const zb=Math.max(1,camera.position.distanceTo(ctl.target)/14);
 bonds.forEach(B=>{const qv=!qgp;B.g.visible=qv;B.lens.visible=qv;B.pts.visible=qv;
 const a=B.b.a.pos,b=B.b.b.pos;T1.addVectors(a,b).multiplyScalar(.5);T2.subVectors(b,a);const len=T2.length();T2.normalize();
-B.g.position.copy(T1);B.g.quaternion.setFromUnitVectors(UP,T2);B.cy.forEach(c=>c.scale.y=len*.9);B.lens.position.copy(T1);B.lens.scale.setScalar((.9+.2*B.b.order)*(.88+.12*Math.sin(simT*2.2+B.ph)));
+B.g.position.copy(T1);B.g.quaternion.setFromUnitVectors(UP,T2);B.cy.forEach(c=>c.scale.set(zb,len*.9,zb));B.lens.position.copy(T1);B.lens.scale.setScalar((.9+.2*B.b.order)*(.88+.12*Math.sin(simT*2.2+B.ph)));
 const p=B.pts.geometry.attributes.position,n=2*B.b.order;for(let k=0;k<n;k++){const t=simT*2.2+B.ph+k*TAU/n,s=Math.sin(t)*.28*len;p.setXYZ(k,T1.x+T2.x*s+Math.sin(t*3+k)*.08,T1.y+T2.y*s+Math.cos(t*2.4+k)*.08,T1.z+T2.z*s+Math.sin(t*1.8)*.08)}p.needsUpdate=true});
-bondM.forEach(m=>m.opacity=.24+.07*Math.sin(simT*3));
+bondM.forEach(m=>m.opacity=Math.min(.8,(.24+.07*Math.sin(simT*3))*Math.sqrt(zb)));
 
 if(follow && follow.A){
   const fpPos=follow.A.pos.clone().add(follow.off);
