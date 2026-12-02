@@ -17,6 +17,7 @@ node tests/run.mjs
 | `tst_geo.mjs` | géométrie VSEPR : H₂O 105°, NH₃ 107°, XeF₂ 180°, ClF₃ en T, SF₆ octaèdre, benzène planaire régulier, cubane (assemblage forcé) |
 | `tst_cage.mjs` | cages tendues : tétraédrane (60°), prismane (60/90°) |
 | `tst_rand.mjs` | **démarrages aléatoires** — positions brouillées avant `layout`, donc la forme ne peut venir que de `dgEmbed` + multi-démarrage + sélection par énergie : cubane (cube parfait 90° depuis positions aléatoires), tétraédrane, prismane, **cunéane** (SMILES PubChem `C12C3C4C3C5C1C2C45`, le test discriminant : d(k)=L·√k n'y est pas exacte), cyclobutane (validation du facteur de tension ×1,023 sur une molécule indépendante du cubane : 1,555 Å vs réel 1,548) |
+| `tst_pc.mjs` | intégration PubChem 3D : parseSdf, isomorphisme VF2 (benzène ↔ SDF benzène OK, H₂O OK) et **discrimination d'isomères** (graphe cubane ↔ SDF cunéane : REFUS, et inversement) — jamais la géométrie du mauvais isomère |
 | `tst_extra.mjs` | robustesse : re-résolution C60 mémorisée, caféine, C40/C80/C120/C180 (temps) |
 
 ## Méthode et honnêteté
