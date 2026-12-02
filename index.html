@@ -1197,6 +1197,18 @@ const blen=(a,b,fl,o)=>{
     const hyd=a.Z===1||b.Z===1;
     return Math.max(.5*r,(hyd?r:r-.09*dchi))*2*(n<=2?1-.13*(n-1):.87-.09*(n-2));
 };
+/* tension de cycle (données expérimentales, pas un gabarit) : un cycle serré
+   déforme la liaison — cubane C-C 1,557 Å vs éthane 1,52 (allongement ×1,023),
+   cyclopropane 1,509 (raccourcissement « banane » ×0,985). Appliqué aux seules
+   cibles de géométrie (relax/geomE) ; cache sur l'objet liaison (recréé à
+   chaque solve, donc jamais périmé). */
+function ringFactor(a,b){const bb=a.bonds.find(q=>(q.a===a&&q.b===b)||(q.b===a&&q.a===b));if(!bb)return 1;
+if(bb._rc!==undefined)return bb._rc;
+const nb=x=>x.bonds.filter(q=>q.fl!=='lattice').map(q=>q.a===x?q.b:q.a);
+let f=1;
+if(nb(a).some(x=>x!==b&&nb(x).includes(b)))f=.985;
+else{outer:for(const x of nb(a)){if(x===b)continue;for(const y of nb(x)){if(y!==a&&y!==b&&nb(y).includes(b)){f=1.023;break outer}}}}
+bb._rc=f;return f}
 function dispose(g){g.traverse(o=>{if(o.geometry&&o.geometry!==sphG)o.geometry.dispose();if(o.material&&o.material!==spM&&o.material!==ringM){if(o.material.map&&o.material.map!==glowT)o.material.map.dispose();o.material.dispose()}});g.clear()}
 function build(A){dispose(A.group);props(A);A.vq=A.q;
 const nm=new THREE.ShaderMaterial({uniforms:{uT:U.uT,uF:{value:.5},uH:U.uH,uM:U.uM,uK:U.uK,uC:{value:new Col(CATS[K[A.Z]][1])}},vertexShader:NUC_V,fragmentShader:NUC_F,transparent:true,depthWrite:false});
@@ -1420,7 +1432,7 @@ for(let it=0;it<iters;it++){if(it%150===149&&!m.strained)reEmbed(m);const F=new 
    UNE fois par itération (les positions sont fixes pendant la boucle de forces),
    sinon la cible bouge à chaque paire et le cube oscille */
 let OUT=null;if(m.strained){OUT=new Map();mem.forEach(a=>{const hb=a.bonds.filter(b2=>b2.fl!=='lattice'&&(b2.a===a?b2.b:b2.a).Z!==1);if(hb.length>=3){const o=hb.reduce((s2,b2)=>{const n=b2.a===a?b2.b:b2.a;return s2.add(n.local.clone().sub(a.local).normalize())},new V3()).negate();if(o.lengthSq()>1e-6)OUT.set(a,o.normalize())}})}
-for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.5;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
+for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o)*ringFactor(a,b),f=(l-L)*.5;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
 const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*(m.strained?.6:.75);if(l<mn){d.multiplyScalar((mn-l)*(mem.length>150?.3:.25)/l);F.get(a).sub(d);F.get(b).add(d)}}
 /* forces angulaires VSEPR : chaque paire de liaisons d'un même atome est
@@ -1473,7 +1485,7 @@ mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
 /* polissage final : longueurs de liaison resserrées seules (les angles restent
    posés par la phase principale, minimisation alternée longueurs/angles) */
 for(let it=0;it<400;it++){const F=new Map();mem.forEach(a=>F.set(a,new V3()));
-for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o),f=(l-L)*.4;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
+for(const[a,b,o,fl]of ed){const d=b.local.clone().sub(a.local),l=d.length()||1e-6,L=blen(a,b,fl,o)*ringFactor(a,b),f=(l-L)*.4;d.multiplyScalar(f/l);F.get(a).add(d);F.get(b).sub(d)}
 for(let i=0;i<mem.length;i++)for(let j=i+1;j<mem.length;j++){const a=mem[i],b=mem[j];if(a.bonds.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)))continue;
 const d=b.local.clone().sub(a.local),l=d.length()||1e-6,mn=(a.Rv+b.Rv)*.75;if(l<mn){d.multiplyScalar((mn-l)*.25/l);F.get(a).sub(d);F.get(b).add(d)}}
 mem.forEach(a=>a.local.add(F.get(a).multiplyScalar(.15)))}
@@ -1542,7 +1554,7 @@ mem.forEach((a,i)=>{a.local.copy(pos[i]);a.lpDirs=[]});
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(n);mem.forEach(a=>a.local.sub(c));
 return true}
 function geomE(m){const mem=m.members;let E=0;
-mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice'||!b.b||!b.b.local)return;const L=blen(a,b,b.fl,b.fo||b.order),d=(a.local.distanceTo(b.b.local)-L)/L;E+=d*d /* d³ serait négatif si comprimé : l'énergie doit toujours être positive */}));
+mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice'||!b.b||!b.b.local)return;const L=blen(a,b,b.fl,b.fo||b.order)*ringFactor(a,b),d=(a.local.distanceTo(b.b.local)-L)/L;E+=d*d /* d³ serait négatif si comprimé : l'énergie doit toujours être positive */}));
 mem.forEach(a=>{const bs=a.bonds.filter(b=>b.fl!=='lattice');if(bs.length<2)return;
 for(let p=0;p<bs.length;p++)for(let q=p+1;q<bs.length;q++){const B=bs[p].a===a?bs[p].b:bs[p].a,C=bs[q].a===a?bs[q].b:bs[q].a;if(B===C)continue;
 if(!B||!C||!B.local||!C.local)return;const u=B.local.clone().sub(a.local),v=C.local.clone().sub(a.local),lu=u.length()||1e-6,lv=v.length()||1e-6;
