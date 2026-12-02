@@ -1575,6 +1575,15 @@ mem.forEach(a=>a.bonds.forEach(b=>{if(b.a!==a||b.fl==='lattice')return;const o=b
 const na=a.bonds.map(x=>x.a===a?x.b:x.a).filter(x=>x!==b2);if(!na.length)return;
 const ax=b2.local.clone().sub(a.local).normalize(),nr=new V3().crossVectors(na[0].local.clone().sub(a.local),ax);if(nr.lengthSq()<1e-8)return;nr.normalize();
 for(const x of na.slice(1).concat(b2.bonds.map(x=>x.a===b2?x.b:x.a).filter(x=>x!==a)))if(x&&x.local)E+=Math.pow(x.local.clone().sub(a.local).dot(nr),2)*.25}));
+/* H enfoui = topologiquement impossible dans une cage fermée (un H ne peut
+   pas traverser la paroi de carbones) : pénalité forte pour que la sélection
+   multi-démarrage rejette les états effondrés qui en contiennent — critère
+   local (angle moyen C-C-H < 109°), valable même pour les cages en coin */
+if(m.strained)mem.forEach(a=>{if(a.Z===1)return;const hv=a.bonds.filter(b=>b.fl!=='lattice').map(b=>b.a===a?b.b:b.a);
+const hh=hv.filter(o=>o.Z===1);if(hh.length!==1)return;const hvv=hv.filter(o=>o.Z!==1);if(hvv.length<3)return;
+const h=hh[0];if(!h||!h.local)return;const hd=h.local.clone().sub(a.local).normalize();
+let mean=0;hvv.forEach(o=>{const d=o.local.clone().sub(a.local).normalize();mean+=Math.acos(Math.max(-1,Math.min(1,hd.dot(d))))});
+mean/=hvv.length;if(mean<1.903)E+=8*(1.903-mean)});
 return E}
 function layout(m){const mem=m.members;if(mem.length===1){mem[0].local=new V3();mem[0].lpDirs=[];return}
 if(fullereneEmbed(m))return;
@@ -1603,6 +1612,7 @@ mem.forEach((a,i)=>a.local.add(new V3(gs(),gs(),gs()).multiplyScalar(dgok?0:(.5+
 /* r=-1 : positions physiques conservées, relaxation seule, sans ré-embedding ;
    pas de recuit — si l'utilisateur a dessiné une bonne forme, on la garde.
    La graine DG est déjà dans le bon bassin : pas de recuit non plus */
+if(strained)placeHOut(m);
 m._anneal=dgok?false:r>=0;relax(m);
 const E=geomE(m);if(E<bestE){bestE=E;mem.forEach((a,i)=>best[i].copy(a.local))}
 mem.forEach((a,i)=>a.local.copy(orig[i]))}
@@ -1612,6 +1622,12 @@ mem.forEach((a,i)=>a.local.copy(best[i]));
 const E0=geomE(m);const snap=mem.map(a=>a.local.clone());
 m._anneal=false;relax(m);
 if(geomE(m)>E0)mem.forEach((a,i)=>a.local.copy(snap[i]));
+/* correction générique des H enfouis : sur un démarrage aléatoire, bfsEmbed
+   peut naître un H à l'intérieur d'une cage (le faire sortir par les forces
+   seules exigerait de traverser la paroi). Si un H est plus proche du centre
+   que son hôte, on le repose à l'opposé du centroid de ses voisins lourds —
+   topologie locale uniquement, pas un gabarit — puis courte re-relaxation. */
+if(strained&&placeHOut(m)){m._anneal=false;relax(m)}
 /* reformatage agressif des petites cages contraintes (cubane) : couples
    angulaires renforcés + recuit ; retenu UNIQUEMENT si l'énergie chute */
 if(strained&&mem.length<=20){
@@ -1627,7 +1643,32 @@ m._boost=true;
 for(let k=0;k<10;k++){mem.forEach((a,i)=>a.local.copy(sb[i]).add(new V3(gs(),gs(),gs()).multiplyScalar(.9+(k%4)*.7)));
 relax(m);const E=geomE(m);if(E<Eb){Eb=E;mem.forEach((a,i)=>sb[i].copy(a.local))}}
 m._boost=false;mem.forEach((a,i)=>a.local.copy(sb[i]))}
+/* dernier balayage H : le basin-hopping peut avoir ré-ensablé un H qu'aucune
+   force ne peut éjecter (barrière stérique) — on le repose dehors sous garde
+   d'énergie, après TOUT le reste */
+if(strained&&placeHOut(m)){const Eh=geomE(m),sh=mem.map(a=>a.local.clone());m._anneal=false;relax(m);
+if(geomE(m)>Eh)mem.forEach((a,i)=>a.local.copy(sh[i]))}
 const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);mem.forEach(a=>a.local.sub(c))}
+/* placement générique des H des cages : un carbone à ≥3 voisins lourds + 1 H
+   voit son H posé à l'opposé du centroid de ses voisins lourds (topologie
+   locale uniquement). Appliqué à CHAQUE candidat avant relax : sur un
+   démarrage aléatoire, bfsEmbed peut sinon naître un H à l'intérieur de la
+   cage, et aucune force ne le fait sortir sans traverser la paroi. */
+function placeHOut(m){const mem=m.members;let did=false;
+mem.forEach(a=>{if(a.Z===1)return;const bs=a.bonds.filter(b=>b.fl!=='lattice');const hv=bs.map(b=>b.a===a?b.b:b.a);
+const hh=hv.filter(o=>o.Z===1);if(hh.length!==1)return;const hvv=hv.filter(o=>o.Z!==1);if(hvv.length<3)return;
+const h=hh[0];if(!h||!h.local)return;
+const dirs=hvv.map(o=>o.local.clone().sub(a.local).normalize());
+const out=dirs.reduce((s,d)=>s.add(d),new V3()).negate();
+if(out.lengthSq()<1e-8)return;out.normalize();
+/* critère LOCAL (valable même pour les cages non sphériques) : un H bien
+   orienté fait ~125° avec chaque voisin lourd ; s'il est du mauvais côté
+   l'angle moyen tombe sous ~70°. Seuil 100°, marge large des deux côtés. */
+const hd=h.local.clone().sub(a.local).normalize();
+let mean=0;dirs.forEach(d=>mean+=Math.acos(Math.max(-1,Math.min(1,hd.dot(d)))));
+if(mean/dirs.length>1.903)return; /* >109° : déjà dehors */
+h.local.copy(a.local).addScaledVector(out,blen(a,h,bs.find(b=>(b.a===a?b.b:b.a)===h).fl,1));did=true});
+return did}
 function bfsEmbed(m){const mem=m.members;
 const root=[...mem].sort((a,b)=>b.bonds.length-a.bonds.length)[0];root.local=new V3();const seen=new Set([root]),q=[[root,null,null]];
 while(q.length){const[a,pd,pa]=q.shift();const cov=a.bonds.filter(b=>b.fl!=='lattice').reduce((s,b)=>s+b.order,0);

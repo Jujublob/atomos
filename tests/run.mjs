@@ -1,0 +1,30 @@
+/* tests/run.mjs — exécute toutes les suites de régression d'ATOMOS contre le
+   moteur extrait du index.html réel (pas une copie). Usage :
+     node tests/run.mjs                # moteur = index.html du dépôt
+     node tests/run.mjs chemin.html    # moteur = autre fichier
+   Les suites s'arrètent au premier échec (exit 1) : aucune tolérance élargie
+   pour faire passer un résultat. */
+import {execFileSync,spawnSync} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+const here=dirname(fileURLToPath(import.meta.url));
+const root=dirname(here);
+const SRC=process.argv[2]||join(root,'index.html');
+const tmp=mkdtempSync(join(tmpdir(),'atomos-tests-'));
+try{
+let eng=execFileSync('bash',[join(here,'extract_engine.sh'),SRC],{maxBuffer:1e8}).toString();
+eng=eng.replace(/^<script type="module">$/m,'').replace(/^<\/script>$/m,'');
+writeFileSync(join(tmp,'engine.mjs'),eng);
+/* ordre imposé : harnais → MOTEUR → stubs géométrie (ils étendent V3 du moteur)
+   → suites ; tst_extra en dernier (termine par process.exit) */
+const parts=['pre_mini.mjs','stub_v3mini.mjs'];
+const bundle=parts.map(p=>readFileSync(join(here,p)).toString()).join('\n')
+  +'\n'+readFileSync(join(tmp,'engine.mjs')).toString()
+  +'\n'+['geo_stubs.mjs','tst_reg.mjs','tst_geo.mjs','tst_cage.mjs','tst_rand.mjs','tst_extra.mjs']
+       .map(p=>readFileSync(join(here,p)).toString()).join('\n');
+writeFileSync(join(tmp,'bundle.mjs'),bundle);
+const r=spawnSync(process.execPath,[join(tmp,'bundle.mjs')],{stdio:'inherit'});
+process.exit(r.status??1);
+}finally{rmSync(tmp,{recursive:true,force:true})}

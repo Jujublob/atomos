@@ -1,0 +1,32 @@
+# Tests ATOMOS
+
+Suites de régression exécutées dans Node 22 contre le **moteur extrait du
+`index.html` réel du dépôt** (pas une copie figée) :
+
+```bash
+node tests/run.mjs
+```
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `extract_engine.sh` | extrait les 3 tranches du moteur depuis `index.html` |
+| `pre_mini.mjs`, `stub_v3mini.mjs`, `geo_stubs.mjs` | harnais (stubs DOM, `V3`, `Quaternion`) |
+| `tst_reg.mjs` | chimie : valences, liaisons ioniques/métalliques/polaires, Hückel π, longueurs de Cordero–Schomaker-Stevenson, fullerènes C60/C70/C100 (census 12 pentagones) |
+| `tst_geo.mjs` | géométrie VSEPR : H₂O 105°, NH₃ 107°, XeF₂ 180°, ClF₃ en T, SF₆ octaèdre, benzène planaire régulier, cubane (assemblage forcé) |
+| `tst_cage.mjs` | cages tendues : tétraédrane (60°), prismane (60/90°) |
+| `tst_rand.mjs` | **démarrages aléatoires** — positions brouillées avant `layout`, donc la forme ne peut venir que de `dgEmbed` + multi-démarrage + sélection par énergie : cubane (cube parfait 90° depuis positions aléatoires), tétraédrane, prismane, **cunéane** (SMILES PubChem `C12C3C4C3C5C1C2C45`, le test discriminant : d(k)=L·√k n'y est pas exacte), cyclobutane (validation du facteur de tension ×1,023 sur une molécule indépendante du cubane : 1,555 Å vs réel 1,548) |
+| `tst_extra.mjs` | robustesse : re-résolution C60 mémorisée, caféine, C40/C80/C120/C180 (temps) |
+
+## Méthode et honnêteté
+
+- Les molécules tendues (cubane, cunéane…) sont assemblées par liaisons
+  forcées (`mb`) car l'auto-solveur produit d'autres isomères : c'est documenté
+  dans les tests, pas masqué.
+- Le critère « H vers l'extérieur » est le critère générique (le H doit être
+  plus loin du centre de gravité du squelette que son carbone hôte), valide
+  même pour les cages non sphériques comme le cunéane.
+- Limites connues (assumées) : torsions non modélisées ; poids des doublets
+  période ≥ 3 à ajuster ; ClF₃ approché (170°/85° contre 175°/87,5° réels) ;
+  l'auto-solveur ne trouve pas le cubane tout seul.
