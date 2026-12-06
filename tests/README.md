@@ -20,6 +20,7 @@ node tests/run.mjs
 | `tst_pc.mjs` | intégration PubChem 3D : parseSdf, isomorphisme VF2 (benzène ↔ SDF benzène OK, H₂O OK) et **discrimination d'isomères** (graphe cubane ↔ SDF cunéane : REFUS, et inversement) — jamais la géométrie du mauvais isomère |
 | `tst_horde.mjs` | recherche par IA Horde : parseur `hordeParse` — format strict (formule en 1re ligne validée contre la nôtre, nom, texte brut nettoyé du markdown), rejet des formules erronées/hors-sujet, indices Unicode acceptés |
 | `tst_ai.mjs` | géométrie par IA Horde (repli après PubChem) : parseur/validateur `aiParseGeom` — langage pur « Élément x y z », rejet des réponses incohérentes (compte/élément/nombre faux, liaison hors 0,7–2,4 Å, atomes non liés superposés, phrase d'introduction), nettoyage markdown/puces, virgules acceptées |
+| `tst_dev.mjs` | mod développeur (tape « jujublob » dans le vide) : détection de séquence `devKey` (délai 3 s, reprise après fausse route, **raccourcis existants L/B intacts hors séquence**), capture tronquée `devPush`, rapport `devReport` |
 | `tst_extra.mjs` | robustesse : re-résolution C60 mémorisée, caféine, C40/C80/C120/C180 (temps) |
 
 ## Méthode et honnêteté

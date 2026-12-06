@@ -28,13 +28,18 @@ const pcFns='\n'+src.slice(pa,pb);
 const qa=src.indexOf('const AI_CACHE=new Map();'),qb=src.indexOf('async function hordeGeomAll');
 if(qa<0||qb<0||qb<qa)throw new Error('bloc IA-géométrie introuvable dans index.html');
 const aiFns='\n'+src.slice(qa,qb);
+/* fonctions mod développeur (hors tranches moteur, près du clavier) */
+const da=src.indexOf('const DEV={'),db=src.indexOf('function devEnv');
+if(da<0||db<0||db<da)throw new Error('bloc mod développeur introuvable dans index.html');
+const devFns='\n'+src.slice(da,db);
 /* (le bloc Horde est déjà inclus dans la tranche 1 du moteur) */
 const parts=['pre_mini.mjs','stub_v3mini.mjs'];
 const bundle=parts.map(p=>readFileSync(join(here,p)).toString()).join('\n')
   +'\n'+readFileSync(join(tmp,'engine.mjs')).toString()
   +'\n'+['geo_stubs.mjs','tst_reg.mjs','tst_geo.mjs','tst_cage.mjs','tst_rand.mjs','tst_pc.mjs']
        .map(p=>readFileSync(join(here,p)).toString()).join('\n')
-  +pcFns+aiFns+'\n'+readFileSync(join(here,'tst_ai.mjs')).toString()
+  +pcFns+aiFns+devFns+'\n'+readFileSync(join(here,'tst_ai.mjs')).toString()
+  +'\n'+readFileSync(join(here,'tst_dev.mjs')).toString()
   +'\n'+readFileSync(join(here,'tst_horde.mjs')).toString()
   +'\n'+readFileSync(join(here,'tst_extra.mjs')).toString();
 writeFileSync(join(tmp,'bundle.mjs'),bundle);

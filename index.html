@@ -73,6 +73,13 @@ body{margin:0;overflow:hidden;background:#04060c;color:var(--ink);font-family:'S
 .tm{padding:8px 18px;border-radius:999px;background:rgba(8,11,19,.92);border:1px solid rgba(255,255,255,.14);font-size:10.5px;letter-spacing:.1em;animation:tin .4s both;max-width:88vw;text-align:center}
 .tm.ok{border-color:rgba(99,230,190,.5);color:#8ef0cf}.tm.warn{border-color:rgba(255,180,90,.55);color:#ffcf8a}.tm.err{border-color:rgba(255,95,110,.6);color:#ff9aa5}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}}
+#devMod{position:fixed;inset:12px;z-index:200;display:none;flex-direction:column;gap:8px;background:rgba(6,9,15,.97);border:1px solid rgba(255,95,110,.5);border-radius:14px;padding:12px;font:11px 'JetBrains Mono',monospace}
+#devBar{display:flex;justify-content:space-between;align-items:center;color:#ff9aa5;letter-spacing:.15em}
+#devBar button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font:10px 'JetBrains Mono',monospace;letter-spacing:.05em}
+#devBar button:hover{border-color:rgba(245,179,82,.6)}
+#devOut{flex:1;overflow:auto;white-space:pre-wrap;color:#cfe3ff;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px;margin:0}
+#devNote{height:64px;resize:none;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;padding:8px;font:inherit}
+#devNote::placeholder{color:#5a6b85}
 #pt{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:12;width:min(100vw,1120px);border-bottom:0;border-radius:16px 16px 0 0;border-color:rgba(245,179,82,.22)}
 #pt.full{position:fixed;inset:10px;transform:none;width:auto;border-radius:18px;z-index:80;display:flex;flex-direction:column}
 #pt.full #ptW{overflow:auto;max-height:none;flex:1}
@@ -145,7 +152,7 @@ body.spec #pt{display:none!important}
 </aside>
 
 <div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div><div id="saves"><div class="sh"><span>Chambres enregistrées</span><button class="ib" id="bSave" title="Enregistrer la chambre actuelle">💾</button></div><div id="svL"></div></div></div>
-<div id="toast"></div><div id="calcStatus"></div><div id="scale"></div>
+<div id="toast"></div><div id="calcStatus"></div><div id="scale"></div><div id="devMod"><div id="devBar"><span>MOD DÉVELOPPEUR · ATOMOS</span><span><button id="devCopy">Copier le rapport</button> <button id="devClose">Fermer (Échap)</button></span></div><pre id="devOut"></pre><textarea id="devNote" placeholder="Écris ici ce qui ne fonctionne pas, ce que tu faisais, ce que tu attendais…"></textarea></div>
 <div id="qcd" class="glass" style="position:fixed;bottom:14px;left:14px;z-index:11;padding:8px 12px;border-radius:10px;font:9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none">
 <b style="color:#ff5b4b">● u</b> quark up (+⅔) &nbsp; <b style="color:#4aa3ff">● d</b> quark down (−⅓) &nbsp; <b style="color:#9fef9f">〜</b> gluon (force forte) &nbsp; <b style="color:#fff">·</b> e⁻ : ponctuel, sans structure</div>
 <div id="tp" class="glass"><div id="tpH"><button class="ib" id="tpTg" title="Replier (Y)">▾</button><span id="tpT">Conditions · Température &amp; Pression</span><span id="tpS">—</span></div>
@@ -2478,10 +2485,67 @@ $('bLock').onclick=()=>{
   else if(sel){follow={A:sel,off:new V3(),lastPos:sel.pos.clone()};$('bLock').classList.add('on');toast('🔒 Suivi : '+SYM[sel.Z],'ok')}
 };
 
+/* ---- MOD DÉVELOPPEUR : tape « jujublob » dans le vide (pas dans un champ
+   texte) pour l'ouvrir. Capture silencieuse de TOUT ce qui casse — erreurs
+   console, exceptions, promesses rejetées, requêtes réseau en échec — plus
+   un diagnostic (WebGL, scène, conditions). Le rapport se copie d'un clic
+   pour être collé dans la conversation. Échap ou bouton pour fermer. ---- */
+const DEV={buf:'',t0:0,open:false,errs:[]};
+function devPush(k,m){const s=typeof m==='string'?m:(m&&m.stack)||(m&&m.message)||String(m);
+DEV.errs.push({t:Date.now(),k,m:s.slice(0,500)});if(DEV.errs.length>200)DEV.errs.shift()}
+function devKey(ch){ /* détection de la séquence : 'open' = mot complet,
+  'eat' = lettre du mot en cours (avale l'appui pour ne pas déclencher les
+  raccourcis), 'pass' = ne nous concerne pas */
+const now=Date.now();
+if(!/^[a-z]$/.test(ch))return'pass';
+if(now-DEV.t0>3000)DEV.buf='';
+if(!DEV.buf&&ch!=='j')return'pass';
+if(ch==='j'&&!DEV.buf)DEV.t0=now;
+DEV.buf+=ch;
+if(DEV.buf.endsWith('jujublob')){DEV.buf='';DEV.t0=0;return'open'}
+if(!'jujublob'.startsWith(DEV.buf)){const rs=ch==='j';DEV.buf=rs?'j':'';DEV.t0=rs?now:0;return rs?'eat':'pass'}
+return'eat'}
+function devReport(e){const L=[];
+L.push('=== ATOMOS · rapport développeur ===');
+L.push('date : '+new Date().toISOString());
+L.push('navigateur : '+(e.ua||'?'));
+L.push('fenêtre : '+(e.screen||'?')+' · pointeur tactile : '+(e.coarse?'oui':'non'));
+L.push('WebGL : '+(e.gl2?'ok':'INDISPONIBLE ← probablement LE problème'));
+L.push('scène : '+(e.nAtoms!==undefined?(e.nAtoms+' atomes, '+e.nBonds+' liaison(s), '+e.nMols+' molécule(s)'):'non initialisée'));
+if(e.T!==undefined)L.push('conditions : '+(e.T-273.15).toFixed(0)+' °C · '+(e.P/1e5).toFixed(2)+' bar');
+if(e.errs&&e.errs.length){L.push('');L.push('--- erreurs capturées ('+e.errs.length+', dernières 60) ---');e.errs.slice(-60).forEach(x=>L.push('['+x.k+'] '+x.m))}
+else{L.push('');L.push('--- aucune erreur capturée ---')}
+L.push('');L.push('→ décris ici ce qui ne fonctionne pas :');
+return L.join('\n')}
+function devEnv(){let gl2=false;try{const cv=document.createElement('canvas');gl2=!!(cv.getContext('webgl2')||cv.getContext('experimental-webgl'))}catch(err){}
+return{ua:navigator.userAgent,screen:innerWidth+'×'+innerHeight+' px',coarse,
+gl2,nAtoms:atoms.length,nBonds:bonds.length,nMols:mols.length,T:st.T,P:st.P,errs:DEV.errs}}
+/* capture silencieuse : les erreurs continuent d'aller à la console */
+const _devCE=console.error.bind(console),_devCW=console.warn.bind(console),_devF=window.fetch&&window.fetch.bind(window);
+console.error=(...a)=>{devPush('erreur',a.length===1?a[0]:a.map(x=>String(x&&x.message||x)).join(' '));_devCE(...a)};
+console.warn=(...a)=>{devPush('alerte',a.length===1?a[0]:a.map(x=>String(x&&x.message||x)).join(' '));_devCW(...a)};
+addEventListener('error',ev=>devPush('exception',(ev.error&&ev.error.stack)||ev.message||'erreur inconnue'));
+addEventListener('unhandledrejection',ev=>devPush('promesse',String(ev.reason&&ev.reason.stack||ev.reason)));
+if(_devF)window.fetch=(...a)=>_devF(...a).then(r=>{if(!r.ok)devPush('http',(a[0]&&a[0].url||a[0])+' → HTTP '+r.status);return r},
+err=>{devPush('réseau',(a[0]&&a[0].url||a[0])+' → '+(err&&err.message||'échec'));throw err});
+function devToggle(){const d=$('devMod');
+if(DEV.open){d.style.display='none';DEV.open=false;return}
+d.style.display='flex';DEV.open=true;$('devOut').textContent=devReport(devEnv())}
+$('devClose').onclick=()=>devToggle();
+$('devCopy').onclick=async()=>{const rep=$('devOut').textContent+'\n\nmes notes : '+($('devNote').value||'(aucune)');
+try{await navigator.clipboard.writeText(rep);toast('📋 Rapport copié — colle-le dans la conversation','ok')}
+catch(err){const ta=document.createElement('textarea');ta.value=rep;document.body.appendChild(ta);ta.select();
+try{document.execCommand('copy');toast('📋 Rapport copié — colle-le dans la conversation','ok')}
+catch(e2){toast('⚠ Copie impossible — sélectionne le texte manuellement','warn')}ta.remove()}};
+
 const pressKeys=new Set();
 addEventListener('keydown',e=>{
   if(['INPUT','BUTTON','TEXTAREA'].includes(e.target.tagName))return;
   const c=e.code,mod=e.shiftKey||e.ctrlKey||e.metaKey||e.altKey;
+  if(c==='Escape'&&DEV.open){devToggle();return}
+  if(!mod&&!DEV.open){const dk=devKey((e.key||'').toLowerCase());
+  if(dk==='open'){e.preventDefault();devToggle();return}
+  if(dk==='eat'){e.preventDefault();return}}
   if(c==='KeyS'&&mod){e.preventDefault();$('bShot').click();return}
   if(c==='KeyD'&&mod){e.preventDefault();$('bDrift').click();return}
   if(c.startsWith('Arrow')||c==='KeyW'||c==='KeyA'||c==='KeyS'||c==='KeyD'){e.preventDefault();pressKeys.add(c);return}
