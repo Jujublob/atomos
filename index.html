@@ -152,7 +152,7 @@ body.spec #pt{display:none!important}
 </aside>
 
 <div id="chamber" class="glass"><div id="chH">Chambre de réaction<button class="ib" id="bClear" title="Vider (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M8 7l1 13h6l1-13"/></svg></button></div><div id="chL"></div><div id="mol">—</div><div id="saves"><div class="sh"><span>Chambres enregistrées</span><button class="ib" id="bSave" title="Enregistrer la chambre actuelle">💾</button></div><div id="svL"></div></div></div>
-<div id="toast"></div><div id="calcStatus"></div><div id="scale"></div><div id="devMod"><div id="devBar"><span>MOD DÉVELOPPEUR · ATOMOS</span><span><button id="devCopy">Copier le rapport</button> <button id="devClose">Fermer (Échap)</button></span></div><pre id="devOut"></pre><textarea id="devNote" placeholder="Écris ici ce qui ne fonctionne pas, ce que tu faisais, ce que tu attendais…"></textarea></div>
+<div id="toast"></div><div id="calcStatus"></div><div id="scale"></div><div id="devMod"><div id="devBar"><span>MOD DÉVELOPPEUR · ATOMOS</span><span><button id="devCopy">Copier le rapport</button> <button id="devClose">Fermer (Échap)</button></span></div><pre id="devOut"></pre></div>
 <div id="qcd" class="glass" style="position:fixed;bottom:14px;left:14px;z-index:11;padding:8px 12px;border-radius:10px;font:9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none">
 <b style="color:#ff5b4b">● u</b> quark up (+⅔) &nbsp; <b style="color:#4aa3ff">● d</b> quark down (−⅓) &nbsp; <b style="color:#9fef9f">〜</b> gluon (force forte) &nbsp; <b style="color:#fff">·</b> e⁻ : ponctuel, sans structure</div>
 <div id="tp" class="glass"><div id="tpH"><button class="ib" id="tpTg" title="Replier (Y)">▾</button><span id="tpT">Conditions · Température &amp; Pression</span><span id="tpS">—</span></div>
@@ -930,34 +930,36 @@ const fetchCache = new Map();
    VALIDÉE contre la nôtre (mêmes éléments, mêmes effectifs) : si le modèle se
    trompe, la réponse est rejetée et on retombe sur Wikipédia. Modèle ~4B
    sélectionné dynamiquement parmi ceux réellement présents. */
-const HORDE={model:null,ts:0,cache:new Map()};
-async function hordeModel(){
-if(HORDE.model&&Date.now()-HORDE.ts<600000)return HORDE.model;
+const HORDE={models:null,ts:0,cache:new Map()};
+async function hordeModelList(){
+if(HORDE.models&&Date.now()-HORDE.ts<600000)return HORDE.models;
 const r=await fetch('https://aihorde.net/api/v2/status/text',{signal:AbortSignal.timeout(7000)});
 const ms=await r.json();
 const act=(Array.isArray(ms)?ms:[]).filter(m=>m.count>0);
-if(!act.length)return null;
+if(!act.length){devPush('horde','aucun modèle actif sur le cluster');return[]}
 const four=act.filter(m=>/4b/i.test(m.name));
-const pool=four.length?four:act;
-pool.sort((a,b)=>(b.count||0)-(a.count||0));
-HORDE.model=pool[0].name;HORDE.ts=Date.now();return HORDE.model}
-async function hordeAsk(prompt){
-const model=await hordeModel();if(!model)return null;
+const pool=(four.length?four:act).slice().sort((a,b)=>(b.count||0)-(a.count||0));
+const alt=act.filter(m=>m!==pool[0]).sort((a,b)=>(b.count||0)-(a.count||0))[0];
+HORDE.models=alt?[pool[0].name,alt.name]:[pool[0].name];
+HORDE.ts=Date.now();return HORDE.models}
+async function hordeAsk(prompt,model){
+if(!model)return null;
 const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{
 method:'POST',headers:{'Content-Type':'application/json','apikey':'0000000000'},
 body:JSON.stringify({prompt,models:[model],
 params:{n:1,max_context_length:512,max_length:200,temperature:.4,
-stop_sequence:['\nHuman:','\n\n\n','###','\nUtilisateur']},nsfw:false,trusted_workers:true,slow_workers:false}),
+stop_sequence:['\nHuman:','\n\n\n','###','\nUtilisateur']},nsfw:false,trusted_workers:true,slow_workers:true}),
 signal:AbortSignal.timeout(12000)});
-if(!r.ok)return null;
-const j=await r.json();if(!j.id)return null;
-for(let i=0;i<20;i++){await new Promise(rs=>setTimeout(rs,2000));
+if(!r.ok){devPush('horde','génération refusée (HTTP '+r.status+')');return null}
+const j=await r.json();
+if(!j.id){devPush('horde','génération refusée : '+(j.message||'sans identifiant'));return null}
+for(let i=0;i<30;i++){await new Promise(rs=>setTimeout(rs,2000));
 const s=await fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{signal:AbortSignal.timeout(7000)});
 if(!s.ok)continue;
 const st=await s.json();
 if(st.finished&&st.generations&&st.generations.length)return st.generations[0].text||null;
-if(st.faulted)return null}
-return null}
+if(st.faulted){devPush('horde','génération en échec côté ouvrier');return null}}
+devPush('horde','délai dépassé (60 s)');return null}
 /* validation de formule : mêmes éléments, mêmes effectifs que la nôtre */
 const HORDE_CNT=f=>{f=String(f).replace(/[\u2080-\u2089]/g,d=>String(d.charCodeAt(0)-8320));
 const c={};let m;const re=/([A-Z][a-z]?)(\d*)/g;let ok=true;
@@ -966,19 +968,27 @@ return ok&&Object.keys(c).length?c:null};
 function hordeParse(txt,expectF){
 const t=String(txt||'').replace(/```[\s\S]*?```/g,'').trim();
 if(!t)return null;
-const lines=t.split('\n').map(l=>l.replace(/^[\s#>*\-•]+/,'').replace(/\*\*/g,'').trim()).filter(Boolean);
+const lines=t.split('\n').map(l=>l.replace(/^[\s#>*\-\u2022]+/,'').replace(/\*\*/g,'').trim()).filter(Boolean);
 if(!lines.length)return null;
-const fc=lines[0].replace(/[\u2080-\u2089]/g,d=>String(d.charCodeAt(0)-8320)).replace(/^formule\s*:\s*/i,'').replace(/[^A-Za-z0-9]/g,'');
-const mine=HORDE_CNT(expectF),theirs=HORDE_CNT(fc);
-if(!mine||!theirs)return null;
-const ks=new Set([...Object.keys(mine),...Object.keys(theirs)]);
-for(const k of ks)if((mine[k]||0)!==(theirs[k]||0))return null;
+/* la formule peut être précédée de bavardage : on scanne les lignes et on
+   retient la PREMIÈRE qui, nettoyée, a les MÊMES éléments/effectifs que les
+   nôtres (longueur ≤ 30 pour éviter les phrases contenant la formule) */
+const mine=HORDE_CNT(expectF);let fi=-1;
+if(mine)for(let i=0;i<lines.length;i++){
+const c=lines[i].replace(/[\u2080-\u2089]/g,d=>String(d.charCodeAt(0)-8320)).replace(/^formule\s*:\s*/i,'').replace(/[^A-Za-z0-9]/g,'');
+if(c.length>30)continue;
+const theirs=HORDE_CNT(c);if(!theirs)continue;
+const ks=new Set([...Object.keys(mine),...Object.keys(theirs)]);let eq=true;
+for(const k of ks)if((mine[k]||0)!==(theirs[k]||0)){eq=false;break}
+if(eq){fi=i;break}}
+if(fi<0){devPush('horde','réponse rejetée : formule absente ou fausse (attendu '+flat(expectF)+')');return null}
+const rest=lines.slice(fi+1);
 /* heuristique nom : une ligne « nom » est courte et sans phrase complète —
-   si la 2e ligne est déjà une description (modèle bavard), nom=inconnu */
-const l1=lines[1]||'';
+   si la ligne suivante est déjà une description (modèle bavard), nom=inconnu */
+const l1=rest[0]||'';
 const isName=l1&&l1.length<=60&&!/[.!?;]\s/.test(l1);
 const name=(isName?l1:'inconnu').replace(/^nom\s*:\s*/i,'').slice(0,80);
-const desc=(isName?lines.slice(2):lines.slice(1)).join(' ').replace(/[#*`>]/g,'').replace(/\s+/g,' ').trim().slice(0,400);
+const desc=(isName?rest.slice(1):rest).join(' ').replace(/[#*`>]/g,'').replace(/\s+/g,' ').trim().slice(0,400);
 return{name:name||'inconnu',desc:desc||'',src:'horde'}}
 async function hordeMolInfo(formula){
 const f=flat(formula);
@@ -987,9 +997,18 @@ if(HORDE.cache.has(key))return HORDE.cache.get(key);
 const sys="Tu es une encyclopédie de chimie. Réponds EXACTEMENT en 3 lignes, texte brut, sans markdown, sans titre, sans liste, sans introduction :\nLigne 1 : uniquement la formule chimique en notation de Hill (carbone, hydrogène, puis ordre alphabétique).\nLigne 2 : uniquement le nom chimique français usuel, ou le mot inconnu.\nLigne 3 : deux phrases maximum en texte brut décrivant la molécule.\nN'écris rien d'autre.";
 let info=null;
 try{
-const txt=await hordeAsk(sys+'\n\nMolécule : '+f+'\nRéponse :');
-if(txt)info=hordeParse(txt,f);
+let models=[];try{models=await hordeModelList()}catch(e){devPush('horde','liste des modèles inaccessible : '+(e&&e.message||'réseau'))}
+/* 2 tentatives : le meilleur modèle ~4B, puis le suivant — la première
+   échoue souvent (file, worker bavard, format non respecté) */
+for(const model of models.slice(0,2)){
+try{
+const txt=await hordeAsk(sys+'\n\nMolécule : '+f+'\nRéponse :',model);
+if(txt){info=hordeParse(txt,f);if(info)break;
+devPush('horde','réponse du modèle '+model+' rejetée : format non conforme')}
+else devPush('horde','modèle '+model+' : pas de réponse')
+}catch(e){devPush('horde','modèle '+model+' : '+(e&&e.message||'échec'))}}
 }catch(e){}
+if(!info)devPush('horde','fiche IA indisponible pour '+f+' → repli Wikipédia');
 HORDE.cache.set(key,info);
 return info}
 async function fetchMolInfo(formula) {
@@ -1228,6 +1247,11 @@ function saveMolecules() {
         localStorage.setItem('atomos_molecules', JSON.stringify(data));
     } catch (e) { console.warn("Save failed", e); }
 }
+/* ANTI-FREEZE : la sérialisation complète de la chambre (JSON.stringify de
+   TOUS les atomes) à chaque résolution gelait l'interface — on la diffère de
+   500 ms et on annule les appels redondants */
+let _saveT=0;
+const saveMoleculesSoon=()=>{clearTimeout(_saveT);_saveT=setTimeout(saveMolecules,500)};
 
 function loadMolecules() {
     try {
@@ -1351,7 +1375,13 @@ for(let i=0;i<=96;i++){const t=i/96*TAU;q.push(...u.clone().multiplyScalar(Math.
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));const l=new THREE.Line(g,ringM);l.frustumCulled=false;A.rg.add(l);
 const c=Math.ceil(e/k);for(let i=0;i<c&&A.spk.length<400;i++)A.spk.push({c:new V3(),u,v,r:R,w:1.3/Math.pow(n,.6)*(r?-1:1),ph:i/c*TAU+r})}}
 function perp(d){const u=new V3().crossVectors(d,Math.abs(d.y)<.9?new V3(0,1,0):new V3(1,0,0)).normalize();return[u,new V3().crossVectors(d,u)]}
-function cloud(A){if(A.cloud){A.group.remove(A.cloud);A.cloud.geometry.dispose();A.cloud.material.dispose()}if(A.sp){A.group.remove(A.sp);A.sp.geometry.dispose()}if(A.rg){A.group.remove(A.rg);A.rg.children.forEach(o=>o.geometry.dispose())}A.rg=new THREE.Group();A.group.add(A.rg);A.spk=[];
+function cloud(A){/* ANTI-FREEZE : le nuage n'est reconstruit que si quelque
+  chose de visuel a changé (liaisons, valence, rayon, taille de molécule,
+  doublets). À chaque résolution, reconstruire les nuages de TOUS les atomes
+  (géométries + matériaux + GPU) était un coût majeur. */
+const _ck=A.bonds.map(b=>(b.a===A?b.b:b.a).Z+':'+b.fl+(b.fo||b.order)).join(',')+'|'+A.bonds.length+'|'+A.Rv+'|'+(A.mol?A.mol.members.length:1)+'|'+(A.lpDirs||[]).length+'|'+st.realScale;
+if(A.cloud&&A._clK===_ck)return;A._clK=_ck;
+if(A.cloud){A.group.remove(A.cloud);A.cloud.geometry.dispose();A.cloud.material.dispose()}if(A.sp){A.group.remove(A.sp);A.sp.geometry.dispose()}if(A.rg){A.group.remove(A.rg);A.rg.children.forEach(o=>o.geometry.dispose())}A.rg=new THREE.Group();A.group.add(A.rg);A.spk=[];
 const p=[],s=[],w=[],add=(v,k)=>{p.push(v.x,v.y,v.z);s.push(Math.random(),Math.random(),Math.random(),Math.random());w.push(k)};
 for(const n in A.sh)if(+n<A.nv){const R=A.Rn+.25+Math.max(0,(.55*A.Rv-A.Rn-.25))*(n-1)/Math.max(A.nv-1,1),c=Math.min(50,16+A.sh[n]*2);
 for(let i=0;i<c;i++){const v=new V3(gs(),gs(),gs()).normalize().multiplyScalar(R*(.94+Math.random()*.12));add(v,0)}ringsOf(A,+n,R)}
@@ -1968,6 +1998,8 @@ if(out.lengthSq()<1e-8)out.set(0,.3,1);out.normalize();
 a.local.copy(host.local).addScaledVector(out,blen(a,host,hb.fl,1))});
 m._ai=true}}
 
+/* cache des dispositions par connectivité (anti-freeze, voir resolve) */
+const LAY_CACHE=new Map();
 const paintTick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 async function resolve(quiet){
     const heavy=!quiet&&atoms.length>=20;
@@ -1982,7 +2014,22 @@ async function resolve(quiet){
        recentrée dans l'espace local de chaque molécule */
     mols.forEach(m=>{const c=new V3();m.members.forEach(a=>c.add(a.home));c.divideScalar(m.members.length);
     m.members.forEach(a=>{if(!a.local)a.local=new V3();a.local.copy(a.home).sub(c)})});
-    mols.forEach(layout);mols.forEach(m=>m.members.forEach(a=>a.mol=m));
+    /* ANTI-FREEZE : disposition mise en cache par CONNECTIVITÉ (geomKey).
+       Rejouer layout() pour CHAQUE molécule à CHAQUE résolution était la source
+       principale des blocages (ajouter un atome, en déplacer un, changer de
+       chambre). Une molécule compacte dont la connectivité n'a pas changé
+       rejoue ses positions mémorisées ; seule une molécule étalée (dessinée à
+       la main — le candidat physique doit rester maître) ou inconnue relance
+       le moteur complet. */
+    mols.forEach(m=>{const mem=m.members;
+    if(mem.length>1){const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);
+    let spr=0;mem.forEach(a=>spr+=a.local.distanceToSquared(c));spr=Math.sqrt(spr/mem.length);
+    if(spr>1.5){layout(m);return}} /* dessin manuel : layout complet */
+    const k=geomKey(m),cv=LAY_CACHE.get(k);
+    if(cv&&cv.length===mem.length)mem.forEach((a,i)=>a.local.set(cv[i][0],cv[i][1],cv[i][2]));
+    else{layout(m);LAY_CACHE.delete(k);LAY_CACHE.set(k,mem.map(a=>[a.local.x,a.local.y,a.local.z]));
+    if(LAY_CACHE.size>24)LAY_CACHE.delete(LAY_CACHE.keys().next().value)}});
+    mols.forEach(m=>m.members.forEach(a=>a.mol=m));
     /* géométrie 3D professionnelle (PubChem/MMFF94) si le graphe correspond
        exactement — sinon la géométrie calculée localement reste en place */
     if(!quiet)await pubchemGeom(mols);
@@ -2010,7 +2057,7 @@ async function resolve(quiet){
       const camPos=ctl.target.clone().add(dir.multiplyScalar(D));
       fly(camPos, ctl.target.clone(), 1.4);
     }
-    refreshPhys();ui();report(res,quiet);if(!quiet)saveMolecules();
+    refreshPhys();ui();report(res,quiet);if(!quiet)saveMoleculesSoon();
     }catch(err){console.error('resolve:',err);if(!quiet)toast('⚠ Erreur de résolution (voir console)','warn')}
     /* toujours refermer l'indicateur : pubchemGeom/hordeGeomAll peuvent
        l'afficher même quand heavy=false (sinon il reste à l'écran pour toujours) */
@@ -2079,7 +2126,7 @@ function select(A){sel=A;
   $('iDesc').textContent=DESC[A.Z]||'—';
   ui()}
 
-function remove(A){atoms.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>y!==A)});dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMolecules();}
+function remove(A){atoms.forEach(x=>{if(x.mb)x.mb=x.mb.filter(y=>y!==A)});dispose(A.group);scene.remove(A.group);atoms.splice(atoms.indexOf(A),1);if(sel===A){deselect()}else if(follow&&follow.A===A){follow=null;$('bLock').classList.remove('on')}resolve();if(sel)select(sel); saveMoleculesSoon();}
 function bondManual(A,B){
   if(A.q||B.q)return'ion';
   if(A.bonds.some(b=>(b.a===A&&b.b===B)||(b.a===B&&b.b===A)))return'dup';
@@ -2505,7 +2552,7 @@ DEV.buf+=ch;
 if(DEV.buf.endsWith('jujublob')){DEV.buf='';DEV.t0=0;return'open'}
 if(!'jujublob'.startsWith(DEV.buf)){const rs=ch==='j';DEV.buf=rs?'j':'';DEV.t0=rs?now:0;return rs?'eat':'pass'}
 return'eat'}
-function devReport(e){const L=[];
+function devReport(e,probs){const L=[];
 L.push('=== ATOMOS · rapport développeur ===');
 L.push('date : '+new Date().toISOString());
 L.push('navigateur : '+(e.ua||'?'));
@@ -2513,13 +2560,35 @@ L.push('fenêtre : '+(e.screen||'?')+' · pointeur tactile : '+(e.coarse?'oui':'
 L.push('WebGL : '+(e.gl2?'ok':'INDISPONIBLE ← probablement LE problème'));
 L.push('scène : '+(e.nAtoms!==undefined?(e.nAtoms+' atomes, '+e.nBonds+' liaison(s), '+e.nMols+' molécule(s)'):'non initialisée'));
 if(e.T!==undefined)L.push('conditions : '+(e.T-273.15).toFixed(0)+' °C · '+(e.P/1e5).toFixed(2)+' bar');
+L.push('');
+if(probs&&probs.length){L.push('--- PROBLÈMES DÉTECTÉS AUTOMATIQUEMENT ('+probs.length+') ---');probs.forEach(p=>L.push('✗ '+p))}
+else L.push('--- auto-diagnostic : aucun problème structurel détecté ---');
 if(e.errs&&e.errs.length){L.push('');L.push('--- erreurs capturées ('+e.errs.length+', dernières 60) ---');e.errs.slice(-60).forEach(x=>L.push('['+x.k+'] '+x.m))}
 else{L.push('');L.push('--- aucune erreur capturée ---')}
-L.push('');L.push('→ décris ici ce qui ne fonctionne pas :');
 return L.join('\n')}
+/* AUTO-DIAGNOSTIC : le jeu cherche lui-même ce qui ne va pas — intégrité de
+   la scène, liaisons cohérentes, fonctions moteur présentes, sauvegardes,
+   état. Ne signaler que du concret, jamais de l'esthétique. */
+function devScan(e){const P=[];
+const A=e.atoms||[],B=e.bonds||[],M=e.mols||[];
+if(e.gl2===false)P.push('WebGL indisponible : la 3D ne peut pas s\'afficher');
+const aset=new Set(A);
+A.forEach(a=>{if(!a.pos||!isFinite(a.pos.x+a.pos.y+a.pos.z))P.push('position invalide (NaN) : '+(SYM[a.Z]||'?'))});
+B.forEach(b=>{if(!aset.has(b.a)||!aset.has(b.b)){P.push('liaison orpheline (atome absent de la scène)');return}
+if(b.a.bonds.indexOf(b)<0||b.b.bonds.indexOf(b)<0)P.push('liaison non réciproque entre '+(SYM[b.a.Z]||'?')+' et '+(SYM[b.b.Z]||'?'));
+else if(b.a.pos&&b.b.pos){const d=b.a.pos.distanceTo(b.b.pos);if(!(d>=.5&&d<=6))P.push('longueur de liaison aberrante : '+d.toFixed(2)+' unités')}});
+M.forEach(m=>{if(!m.formula)P.push('molécule sans formule');
+if(m.members&&m.members.some(a=>a.mol!==m))P.push('atome mal rattaché à sa molécule '+m.formula)});
+if(M.length){const inMol=A.filter(a=>a.mol).length;if(inMol+A.filter(a=>!a.bonds.length).length<A.length)P.push('des atomes liés sont hors molécule')}
+if(e.fns)Object.keys(e.fns).forEach(f=>{if(typeof e.fns[f]!=='function')P.push('fonction moteur absente ou cassée : '+f)});
+if(e.st){if(!(e.st.T>=0&&e.st.T<1e9))P.push('température invalide : '+e.st.T);if(!isFinite(e.st.P))P.push('pression invalide : '+e.st.P)}
+if(typeof localStorage!=='undefined'){try{const k='__at_dev';localStorage.setItem(k,'1');const v=localStorage.getItem(k);localStorage.removeItem(k);if(v!=='1')P.push('sauvegardes inopérantes (localStorage)')}catch(err){P.push('sauvegardes inaccessibles (localStorage bloqué)')}}
+if(e.errs&&e.errs.length)P.push(e.errs.length+' erreur(s) capturée(s) depuis le chargement (détail plus bas)');
+return P}
 function devEnv(){let gl2=false;try{const cv=document.createElement('canvas');gl2=!!(cv.getContext('webgl2')||cv.getContext('experimental-webgl'))}catch(err){}
 return{ua:navigator.userAgent,screen:innerWidth+'×'+innerHeight+' px',coarse,
-gl2,nAtoms:atoms.length,nBonds:bonds.length,nMols:mols.length,T:st.T,P:st.P,errs:DEV.errs}}
+gl2,atoms,bonds,mols,nAtoms:atoms.length,nBonds:bonds.length,nMols:mols.length,T:st.T,P:st.P,errs:DEV.errs,
+fns:{resolve,layout,dgEmbed,huckel,pubchemGeom,hordeGeomAll,fetchMolInfo,solve}}}
 /* capture silencieuse : les erreurs continuent d'aller à la console */
 const _devCE=console.error.bind(console),_devCW=console.warn.bind(console),_devF=window.fetch&&window.fetch.bind(window);
 console.error=(...a)=>{devPush('erreur',a.length===1?a[0]:a.map(x=>String(x&&x.message||x)).join(' '));_devCE(...a)};
@@ -2528,11 +2597,19 @@ addEventListener('error',ev=>devPush('exception',(ev.error&&ev.error.stack)||ev.
 addEventListener('unhandledrejection',ev=>devPush('promesse',String(ev.reason&&ev.reason.stack||ev.reason)));
 if(_devF)window.fetch=(...a)=>_devF(...a).then(r=>{if(!r.ok)devPush('http',(a[0]&&a[0].url||a[0])+' → HTTP '+r.status);return r},
 err=>{devPush('réseau',(a[0]&&a[0].url||a[0])+' → '+(err&&err.message||'échec'));throw err});
-function devToggle(){const d=$('devMod');
+async function devToggle(){const d=$('devMod');
 if(DEV.open){d.style.display='none';DEV.open=false;return}
-d.style.display='flex';DEV.open=true;$('devOut').textContent=devReport(devEnv())}
+d.style.display='flex';DEV.open=true;
+const env=devEnv(),probs=devScan(env);
+$('devOut').textContent=devReport(env,probs);
+/* mesure de fréquence réelle : 30 images chronométrées */
+let n=0;const t0=performance.now();
+const tick=()=>{n++;if(n<30&&DEV.open)requestAnimationFrame(tick);
+else if(DEV.open){const fps=Math.round(n*1000/(performance.now()-t0));
+$('devOut').textContent+='\nfréquence : '+fps+' img/s'+(fps<25?' ← saccades détectées':'')}};
+requestAnimationFrame(tick)}
 $('devClose').onclick=()=>devToggle();
-$('devCopy').onclick=async()=>{const rep=$('devOut').textContent+'\n\nmes notes : '+($('devNote').value||'(aucune)');
+$('devCopy').onclick=async()=>{const rep=$('devOut').textContent;
 try{await navigator.clipboard.writeText(rep);toast('📋 Rapport copié — colle-le dans la conversation','ok')}
 catch(err){const ta=document.createElement('textarea');ta.value=rep;document.body.appendChild(ta);ta.select();
 try{document.execCommand('copy');toast('📋 Rapport copié — colle-le dans la conversation','ok')}

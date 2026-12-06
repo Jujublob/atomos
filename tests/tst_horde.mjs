@@ -36,5 +36,13 @@ hchk('même effectif, ordre différent → accepté',!!r&&r.name==='cyclohexane'
 const r=hordeParse("NaCl\nChlorure de sodium : sel ionique composé d'ions sodium et chlorure.","NaCl");
 hchk('sans nom → inconnu, desc conservée',!!r&&r.name==='inconnu'&&r.desc.indexOf('sel ionique')>=0);
 }
+{ /* bavardage AVANT la formule : toléré tant que la formule est exacte */
+const r=hordeParse("Bien sûr ! Voici la réponse :\nC6H6\nbenzène\nHydrocarbure aromatique cyclique.","C6H6");
+hchk('bavardage avant la formule → accepté',!!r&&r.name==='benzène'&&r.desc.indexOf('aromatique')>=0);
+}
+{ /* formule fausse nulle part dans la réponse → rejet total */
+const r=hordeParse("Voici ma réponse complète :\nH2O2 est la réponse\nperoxyde\ndesc","H2O");
+hchk('formule fausse partout → rejet',r===null);
+}
 console.log('');console.log('HORDE : '+hOK+' OK, '+hFAIL+' FAIL');
 if(hFAIL)process.exit(1);
