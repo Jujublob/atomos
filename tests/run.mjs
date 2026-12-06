@@ -24,13 +24,18 @@ const src=readFileSync(SRC,'utf8');
 const pa=src.indexOf('const PC_CACHE=new Map();'),pb=src.indexOf('async function pubchemGeom');
 if(pa<0||pb<0||pb<pa)throw new Error('bloc PubChem introuvable dans index.html');
 const pcFns='\n'+src.slice(pa,pb);
+/* fonctions IA Horde — géométrie (hors tranches moteur, juste après PubChem) */
+const qa=src.indexOf('const AI_CACHE=new Map();'),qb=src.indexOf('async function hordeGeomAll');
+if(qa<0||qb<0||qb<qa)throw new Error('bloc IA-géométrie introuvable dans index.html');
+const aiFns='\n'+src.slice(qa,qb);
 /* (le bloc Horde est déjà inclus dans la tranche 1 du moteur) */
 const parts=['pre_mini.mjs','stub_v3mini.mjs'];
 const bundle=parts.map(p=>readFileSync(join(here,p)).toString()).join('\n')
   +'\n'+readFileSync(join(tmp,'engine.mjs')).toString()
   +'\n'+['geo_stubs.mjs','tst_reg.mjs','tst_geo.mjs','tst_cage.mjs','tst_rand.mjs','tst_pc.mjs']
        .map(p=>readFileSync(join(here,p)).toString()).join('\n')
-  +pcFns+'\n'+readFileSync(join(here,'tst_horde.mjs')).toString()
+  +pcFns+aiFns+'\n'+readFileSync(join(here,'tst_ai.mjs')).toString()
+  +'\n'+readFileSync(join(here,'tst_horde.mjs')).toString()
   +'\n'+readFileSync(join(here,'tst_extra.mjs')).toString();
 writeFileSync(join(tmp,'bundle.mjs'),bundle);
 const r=spawnSync(process.execPath,[join(tmp,'bundle.mjs')],{stdio:'inherit'});

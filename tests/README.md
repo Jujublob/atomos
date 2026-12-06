@@ -19,6 +19,7 @@ node tests/run.mjs
 | `tst_rand.mjs` | **démarrages aléatoires** — positions brouillées avant `layout`, donc la forme ne peut venir que de `dgEmbed` + multi-démarrage + sélection par énergie : cubane (cube parfait 90° depuis positions aléatoires), tétraédrane, prismane, **cunéane** (SMILES PubChem `C12C3C4C3C5C1C2C45`, le test discriminant : d(k)=L·√k n'y est pas exacte), cyclobutane (validation du facteur de tension ×1,023 sur une molécule indépendante du cubane : 1,555 Å vs réel 1,548). Chaque cage a **2 essais** avec les mêmes critères : un mauvais bassin sur un seul départ aléatoire (variance ~10 % sur le cunéane, cage la plus discriminante) est signalé par un `⟳` et non compté ; il ne devient un échec que s'il se reproduit au 2ᵉ essai |
 | `tst_pc.mjs` | intégration PubChem 3D : parseSdf, isomorphisme VF2 (benzène ↔ SDF benzène OK, H₂O OK) et **discrimination d'isomères** (graphe cubane ↔ SDF cunéane : REFUS, et inversement) — jamais la géométrie du mauvais isomère |
 | `tst_horde.mjs` | recherche par IA Horde : parseur `hordeParse` — format strict (formule en 1re ligne validée contre la nôtre, nom, texte brut nettoyé du markdown), rejet des formules erronées/hors-sujet, indices Unicode acceptés |
+| `tst_ai.mjs` | géométrie par IA Horde (repli après PubChem) : parseur/validateur `aiParseGeom` — langage pur « Élément x y z », rejet des réponses incohérentes (compte/élément/nombre faux, liaison hors 0,7–2,4 Å, atomes non liés superposés, phrase d'introduction), nettoyage markdown/puces, virgules acceptées |
 | `tst_extra.mjs` | robustesse : re-résolution C60 mémorisée, caféine, C40/C80/C120/C180 (temps) |
 
 ## Méthode et honnêteté
@@ -37,6 +38,12 @@ node tests/run.mjs
   essais, identique avec plus de redémarrages (v19 testé puis écarté :
   19–26/30, même moyenne, double le temps de calcul).
 - Les appels réseau (API Horde, PubChem) ne sont PAS testés ici — le bac à
-  sable n'a pas d'accès sortant. Seul le parseur `hordeParse` est testé (12
-  assertions sur des réponses simulées) ; le code est défensif (try/catch,
-  timeouts, repli Horde → Wikipédia → « Molécule non répertoriée »).
+  sable n'a pas d'accès sortant. Seuls les parseurs `hordeParse` (12
+  assertions) et `aiParseGeom` (12 assertions) sont testés sur des réponses
+  simulées ; le code est défensif (try/catch, timeouts, replis : géométrie
+  PubChem → IA Horde → moteur local ; fiche Horde → Wikipédia → « Molécule
+  non répertoriée »).
+- La géométrie IA est par nature APPROCHÉE (un petit modèle ne fait pas de
+  mécanique moléculaire) : elle n'est utilisée que quand PubChem n'a rien,
+  jamais validée = jamais appliquée, et signalée par un toast « approximative
+  (IA Horde) ». Elle ne remplace ni PubChem ni le moteur local.

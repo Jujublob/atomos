@@ -1898,6 +1898,69 @@ const cs=new V3();map.forEach(j=>{const p=hit.xyz[j];cs.x+=p[0];cs.y+=p[1];cs.z+
 mem.forEach((a,i)=>{const p=hit.xyz[map[i]];a.local.set(c.x+(p[0]-cs.x)*2,c.y+(p[1]-cs.y)*2,c.z+(p[2]-cs.z)*2)});
 m._pc=true}}
 
+/* ---- Géométrie 3D approximative par IA Horde (repli quand PubChem n'a rien) ----
+   Langage PUR imposé par le prompt système : une ligne par atome lourd,
+   « Élément x y z » (ångströms), dans l'ordre de la liste numérotée envoyée.
+   La réponse est VALIDÉE (éléments, compte, nombres, longueurs de liaison
+   plausibles, pas de recouvrement) : incohérente → rejetée, on garde la
+   géométrie du moteur local. Les H sont rattachés localement vers l'extérieur. */
+const AI_CACHE=new Map();
+function aiParseGeom(txt,els,adj){
+const lines=String(txt||'').split('\n').map(l=>l.trim().replace(/^[^A-Za-z0-9]+/,'')).filter(l=>l&&!/^(```|#)/.test(l));
+if(lines.length!==els.length)return null;
+const xyz=[];
+for(let i=0;i<lines.length;i++){
+const p=lines[i].split(/[\s,;]+/);
+if(p.length<4)return null;
+if(p[0].toUpperCase()!==els[i])return null;
+const x=parseFloat(p[1]),y=parseFloat(p[2]),z=parseFloat(p[3]);
+if(!isFinite(x)||!isFinite(y)||!isFinite(z))return null;
+xyz.push([x,y,z])}
+for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){
+const d=Math.hypot(xyz[i][0]-xyz[j][0],xyz[i][1]-xyz[j][1],xyz[i][2]-xyz[j][2]);
+if(adj[i].has(j)?(d<.7||d>2.4):d<.9)return null}
+return xyz}
+async function hordeGeomAll(mols){
+let shown=false,asks=0;
+for(const m of mols){
+if(m._pc)continue;
+const mem=m.members;
+if(mem.some(a=>a.q!==0)||mem.some(a=>a.bonds.some(b=>b.fl==='lattice')))continue;
+const hv=mem.filter(a=>a.Z!==1);
+if(hv.length<2||mem.length>64)continue;
+const key=geomKey(m);
+let xyz=AI_CACHE.get(key);
+if(xyz===undefined){
+if(asks>=3)continue; /* au plus 3 questions IA par résolution (file du cluster) */
+if(!shown){calcShow('Recherche d\u2019une géométrie 3D (IA Horde)…');shown=true}
+asks++;
+const idx=new Map(hv.map((a,i)=>[a,i]));
+const els=hv.map(a=>SYM[a.Z].toUpperCase());
+const adj=hv.map(()=>new Set());
+mem.forEach(a=>{if(a.Z===1)return;a.bonds.forEach(b=>{if(b.fl==='lattice')return;
+const i=idx.get(a),j=idx.get(b.a===a?b.b:b.a);
+if(i!==undefined&&j!==undefined&&j!==i){adj[i].add(j);adj[j].add(i)}})});
+const eds=[];adj.forEach((st,i)=>st.forEach(j=>{if(j>i)eds.push((i+1)+'-'+(j+1))}));
+const sys="Tu es un moteur de géométrie moléculaire. Réponds UNIQUEMENT par une liste de lignes, une par atome, au format exact « Élément x y z » où Élément est le symbole chimique et x, y, z les coordonnées en ångströms (nombres décimaux), dans le même ordre que la liste numérotée. Utilise les longueurs de liaison réelles. Pas une seule phrase d'introduction, pas de titre, pas de markdown.";
+const msg=sys+'\n\nAtomes : '+els.map((e,i)=>(i+1)+' '+e).join(', ')+'\nLiaisons : '+eds.join(', ')+'\nCoordonnées :';
+try{const txt=await hordeAsk(msg);xyz=txt?aiParseGeom(txt,els,adj):null}catch(e){xyz=null}
+AI_CACHE.set(key,xyz)}
+if(!xyz)continue;
+/* application : centrage, Å → unités moteur (×2) */
+const c=new V3();mem.forEach(a=>c.add(a.local));c.divideScalar(mem.length);
+const cs=new V3();xyz.forEach(p=>{cs.x+=p[0];cs.y+=p[1];cs.z+=p[2]});cs.divideScalar(xyz.length);
+const hi=new Map(hv.map((a,i)=>[a,i]));
+mem.forEach(a=>{if(a.Z===1)return;const p=xyz[hi.get(a)];a.local.set(c.x+(p[0]-cs.x)*2,c.y+(p[1]-cs.y)*2,c.z+(p[2]-cs.z)*2)});
+/* H : position = hôte + direction opposée aux voisins lourds × longueur de liaison */
+mem.forEach(a=>{if(a.Z!==1)return;const bs=a.bonds.filter(b=>b.fl!=='lattice');
+const hb=bs.find(b=>(b.a===a?b.b:b.a).Z!==1);if(!hb)return;
+const host=hb.a===a?hb.b:hb.a;
+const hvn=host.bonds.filter(b=>b.fl!=='lattice').map(b=>b.a===host?b.b:b.a).filter(o=>o.Z!==1&&o!==a);
+const out=hvn.length?hvn.reduce((s,o)=>s.add(o.local.clone().sub(host.local).normalize()),new V3()).negate():new V3(0,.3,1);
+if(out.lengthSq()<1e-8)out.set(0,.3,1);out.normalize();
+a.local.copy(host.local).addScaledVector(out,blen(a,host,hb.fl,1))});
+m._ai=true}}
+
 const paintTick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 async function resolve(quiet){
     const heavy=!quiet&&atoms.length>=20;
@@ -1917,6 +1980,8 @@ async function resolve(quiet){
        exactement — sinon la géométrie calculée localement reste en place */
     if(!quiet)await pubchemGeom(mols);
     mols.forEach(m=>{if(m._pc)toast('🧪 '+m.formula+' : géométrie 3D issue de la base PubChem (MMFF94)','ok')});
+    if(!quiet)await hordeGeomAll(mols);
+    mols.forEach(m=>{if(m._ai)toast('🤖 '+m.formula+' : géométrie 3D approximative (IA Horde)','ok')});
     const Pab=Math.abs(st.P),bc=st.P<0?Math.min(1.25,Math.pow(Math.max(Pab,1e5)/1e5,1/30)):Math.min(1.02,Math.max(.8,Math.pow(Math.max(Pab,1e5)/1e5,-1/24)));
     const done=[];mols.forEach(m=>{m.R=Math.max(...m.members.map(a=>a.local.length()*bc+a.Rv));let c=new V3();
     for(let t=0;t<900;t++){c=new V3(Math.cos(t*2.4)*t*.3,0,Math.sin(t*2.4)*t*.3*.75);if(done.every(d=>Math.hypot(d.c.x-c.x,d.c.z-c.z)>=d.R+m.R+.8))break}
@@ -1940,7 +2005,9 @@ async function resolve(quiet){
     }
     refreshPhys();ui();report(res,quiet);if(!quiet)saveMolecules();
     }catch(err){console.error('resolve:',err);if(!quiet)toast('⚠ Erreur de résolution (voir console)','warn')}
-    if(heavy)calcEnd(t0,mols.some(m=>m.strained)?'Géométrie approchée (cycle tendu)':'Géométrie moléculaire optimisée');
+    /* toujours refermer l'indicateur : pubchemGeom/hordeGeomAll peuvent
+       l'afficher même quand heavy=false (sinon il reste à l'écran pour toujours) */
+    calcEnd(t0,mols.some(m=>m.strained)?'Géométrie approchée (cycle tendu)':'Géométrie moléculaire optimisée');
 }
 
 function report(res,quiet){const bar=$('mol');if(!mols.length){bar.textContent='—';return}
