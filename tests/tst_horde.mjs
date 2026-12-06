@@ -48,5 +48,21 @@ hchk('formule fausse partout → rejet',r===null);
 const r=hordeParse("O2U\n**Liste de sigles de trois caractères**\nCet article contient une liste de sigles et d'acronymes de trois caractères.","O2U");
 hchk('glose de sigle/encyclopédie → rejet même formule exacte',r===null);
 }
+{ /* fetchR : une seule relance après micro-coupure réseau (« Failed to
+   fetch » en rafale sur TOUS les endpoints du rapport dev = connexion tombée
+   un instant). fetchR ne relance QUE sur TypeError (échec réseau), jamais
+   sur une erreur HTTP nette ni sur un dépassement de délai. */
+let n=0;const _f=globalThis.fetch;
+globalThis.fetch=async()=>{n++;if(n===1)throw new TypeError('Failed to fetch');return {ok:true,status:200}};
+const r1=await fetchR('https://exemple.org/sonde',{signal:AbortSignal.timeout(7000)});
+hchk('fetchR : relance 1× après échec réseau → succès',r1.ok===true&&n===2);
+n=0;globalThis.fetch=async()=>{n++;throw new TypeError('Failed to fetch')};
+let threw=false;try{await fetchR('https://exemple.org/sonde',{})}catch(e){threw=e instanceof TypeError}
+hchk('fetchR : 2 échecs réseau consécutifs → erreur propagée',threw&&n===2);
+n=0;globalThis.fetch=async()=>{n++;return {ok:false,status:404}};
+const r2=await fetchR('https://exemple.org/sonde',{});
+hchk('fetchR : erreur HTTP → PAS de relance (réponse nette)',r2.status===404&&n===1);
+globalThis.fetch=_f;
+}
 console.log('');console.log('HORDE : '+hOK+' OK, '+hFAIL+' FAIL');
 if(hFAIL)process.exit(1);

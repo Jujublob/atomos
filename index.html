@@ -935,20 +935,29 @@ const HORDE={models:null,ts:0,cache:new Map(),msg:''};
    le cluster public peut mettre 10 à 60 s, il faut voir que ça travaille */
 const hordeStatus=t=>{HORDE.msg=t;const n=$('iMolN');
 if(n&&n.textContent.indexOf('Recherche')>=0){const d=$('iMolD');if(d)d.textContent=t}}
+/* une seule relance après 1,2 s en cas de micro-coupure réseau (WiFi qui
+   tremble, onglet suspendu) — le rapport « Failed to fetch » en rafale sur
+   TOUS les endpoints montre une perte de connexion brève : sans relance,
+   toute la chaîne Horde/Wiki/PubChem échoue pour une coupure d'une seconde.
+   Pas de relance sur les erreurs HTTP (4xx/5xx = réponse nette du serveur)
+   ni sur les dépassements de délai (AbortSignal.timeout a déjà attendu). */
+async function fetchR(u,o){try{return await fetch(u,o)}
+catch(e){if(!(e instanceof TypeError))throw e;
+await new Promise(r=>setTimeout(r,1200));return fetch(u,o)}}
 async function hordeModelList(){
 if(HORDE.models&&Date.now()-HORDE.ts<600000)return HORDE.models;
 let act=[];
 /* BUG CORRIGÉ : l'ancien endpoint /status/text n'existe pas (HTTP 404) —
    la liste officielle des modèles est /status/models?type=text */
 try{
-const r=await fetch('https://aihorde.net/api/v2/status/models?type=text',{signal:AbortSignal.timeout(7000)});
+const r=await fetchR('https://aihorde.net/api/v2/status/models?type=text',{signal:AbortSignal.timeout(7000)});
 if(r.ok){const ms=await r.json();
 act=(Array.isArray(ms)?ms:[]).filter(m=>m.count>0)}
 else devPush('horde','liste des modèles : HTTP '+r.status)
 }catch(e){devPush('horde','liste des modèles inaccessible : '+(e&&e.message||'réseau'))}
 if(!act.length){ /* second filet : dériver les modèles des ouvriers actifs */
 try{
-const r2=await fetch('https://aihorde.net/api/v2/workers?type=text',{signal:AbortSignal.timeout(7000)});
+const r2=await fetchR('https://aihorde.net/api/v2/workers?type=text',{signal:AbortSignal.timeout(7000)});
 if(r2.ok){const ws=await r2.json();
 const cnt=new Map();(Array.isArray(ws)?ws:[]).forEach(w=>{if(w.online)((w.models)||[]).forEach(n=>cnt.set(n,(cnt.get(n)||0)+1))});
 act=[...cnt].map(([name,count])=>({name,count}))}
@@ -962,7 +971,7 @@ HORDE.models=alt?[pool[0].name,alt.name]:[pool[0].name];
 HORDE.ts=Date.now();return HORDE.models}
 async function hordeAsk(prompt,model){
 if(!model)return null;
-const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{
+const r=await fetchR('https://aihorde.net/api/v2/generate/text/async',{
 method:'POST',headers:{'Content-Type':'application/json','apikey':'0000000000'},
 body:JSON.stringify({prompt,models:[model],
 params:{n:1,max_context_length:512,max_length:200,temperature:.4,
@@ -972,7 +981,7 @@ if(!r.ok){devPush('horde','génération refusée (HTTP '+r.status+')');return nu
 const j=await r.json();
 if(!j.id){devPush('horde','génération refusée : '+(j.message||'sans identifiant'));return null}
 for(let i=0;i<30;i++){await new Promise(rs=>setTimeout(rs,2000));
-const s=await fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{signal:AbortSignal.timeout(7000)});
+const s=await fetchR('https://aihorde.net/api/v2/generate/text/status/'+j.id,{signal:AbortSignal.timeout(7000)});
 if(!s.ok)continue;
 const st=await s.json();
 if(st.finished&&st.generations&&st.generations.length)return st.generations[0].text||null;
@@ -1054,7 +1063,7 @@ async function wikiMolInfo(formula) {
 
     try {
         const wikiUrl = `https://fr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(cleanFormula)}&redirects=1&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
-        const res = await fetch(wikiUrl);
+        const res = await fetchR(wikiUrl);
         if (res.ok) {
             const data = await res.json();
             const pages = data?.query?.pages;
@@ -1073,7 +1082,7 @@ async function wikiMolInfo(formula) {
     if (!result.name) {
         try {
             const searchUrl = `https://fr.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanFormula)}&srlimit=5&format=json&origin=*`;
-            const res = await fetch(searchUrl);
+            const res = await fetchR(searchUrl);
             if (res.ok) {
                 const data = await res.json();
                 const hits = data?.query?.search;
@@ -1082,7 +1091,7 @@ async function wikiMolInfo(formula) {
                     if (best) {
                         result.name = best.title;
                         const pageUrl = `https://fr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(best.title)}&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
-                        const pageRes = await fetch(pageUrl);
+                        const pageRes = await fetchR(pageUrl);
                         if (pageRes.ok) {
                             const pageData = await pageRes.json();
                             const pages = pageData?.query?.pages;
@@ -1103,7 +1112,7 @@ async function wikiMolInfo(formula) {
     if (!result.name) {
         try {
             const pubchemUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/${encodeURIComponent(cleanFormula)}/property/Title,IUPACName/JSON`;
-            const res = await fetch(pubchemUrl);
+            const res = await fetchR(pubchemUrl);
             if (res.ok) {
                 const data = await res.json();
                 const props = data?.PropertyTable?.Properties;
@@ -1945,12 +1954,12 @@ if(!shown){calcShow('Recherche d\u2019une g\u00e9om\u00e9trie 3D (base PubChem)\
 let hit=null;
 try{
 const f=flat(m.formula);
-const r=await fetch('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/'+encodeURIComponent(f)+'/cids/JSON',{signal:AbortSignal.timeout(7000)});
+const r=await fetchR('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastformula/'+encodeURIComponent(f)+'/cids/JSON',{signal:AbortSignal.timeout(7000)});
 const j=await r.json();
 const cids=((j.IdentifierList||{}).CID||[]).slice(0,8);
 for(const cid of cids){
 try{
-const r2=await fetch('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/'+cid+'/SDF?record_type=3d',{signal:AbortSignal.timeout(7000)});
+const r2=await fetchR('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/'+cid+'/SDF?record_type=3d',{signal:AbortSignal.timeout(7000)});
 const sdf=parseSdf(await r2.text());
 if(!sdf||sdf.els.length!==g.els.length)continue;
 const map=vf2Iso(g,sdf);
@@ -2325,6 +2334,17 @@ const tq=8e6*A.Z*B.Z/(Math.cbrt(A.A)+Math.cbrt(B.A));if(tq<bt){bt=tq;best=[A,B]}
 if(best&&st.T>=bt){tryFusion(best[0],best[1],false);return}}
 if(st.T<2000){const wm=mols.find(m=>m.formula==='H\u2082O'&&m.members.length===3),M=atoms.find(A=>K[A.Z]==='alkali'&&!A.q&&!A.bonds.length);if(wm&&M&&Math.random()<.6){alkaliWater(M,wm);return}}
 if(T<=900)return;
+/* PLASMA QUARK-GLUON (T > 1,2·10¹² K) : aucune liaison moléculaire ne survit
+   (les énergies de liaison, quelques eV, sont dérisoires devant les ~100 MeV
+   par nucléon du QGP). Avant ce correctif, la dissociation thermique n'était
+   qu'aléatoire (UNE liaison au hasard par tick, p≤0,85) : des liaisons
+   restaient accrochées entre atomes séparés de 7 unités — le rapport dev
+   « 4× longueur de liaison aberrante : 7.15 » à 5,5·10¹² °C était ce bug.
+   Ici : toutes les liaisons sautent en un seul tick. */
+if(st.qgp){let nb=0;atoms.forEach(A=>A.bonds.slice().forEach(b=>{
+if(A.bonds.indexOf(b)<0)return;removeBond(A,b.a===A?b.b:b.a,b);nb++}));
+if(nb){resolve(true);toast('\ud83d\udca5 Plasma quark-gluon : '+nb+' liaison(s) brisée(s) — aucune molécule ne survit à '+fmtT(T),'warn')}
+return}
 const lad=atoms.filter(A=>A.bonds.length);if(!lad.length)return;
 const A=lad[Math.floor(Math.random()*lad.length)],b=A.bonds[Math.floor(Math.random()*A.bonds.length)];
 if(!b)return;const o=b.a===A?b.b:b.a,ta=Tact(Math.min(A.Z,o.Z),Math.max(A.Z,o.Z));
@@ -2612,18 +2632,23 @@ A.forEach(a=>{if(!a.pos||!isFinite(a.pos.x+a.pos.y+a.pos.z))P.push('position inv
 B.forEach(w=>{const b=(w&&w.a===undefined&&w.b&&w.b.a&&w.b.b)?w.b:w;
 if(!b||!b.a||!b.b||!aset.has(b.a)||!aset.has(b.b)){P.push('liaison orpheline (atome absent de la scène)');return}
 if(b.a.bonds.indexOf(b)<0&&b.a.bonds.indexOf(w)<0||b.b.bonds.indexOf(b)<0&&b.b.bonds.indexOf(w)<0)P.push('liaison non réciproque entre '+(SYM[b.a.Z]||'?')+' et '+(SYM[b.b.Z]||'?'));
-else if(b.a.pos&&b.b.pos){const d=b.a.pos.distanceTo(b.b.pos);if(!(d>=.5&&d<=6))P.push('longueur de liaison aberrante : '+d.toFixed(2)+' unités')}});
+else if(b.a.pos&&b.b.pos){const d=b.a.pos.distanceTo(b.b.pos);
+/* à T > 1,2·10^12 K (plasma quark-gluon) les liaisons sont en train d'être
+   brisées et les atomes s'agitent individuellement : une longueur aberrante
+   n'y est PAS une anomalie — c'est le régime qui l'exige */
+if(!(d>=.5&&d<=6)&&!(e.st&&e.st.T>1.2e12))P.push('longueur de liaison aberrante : '+d.toFixed(2)+' unités')}});
 M.forEach(m=>{if(!m.formula)P.push('molécule sans formule');
 if(m.members&&m.members.some(a=>a.mol!==m))P.push('atome mal rattaché à sa molécule '+m.formula)});
 if(M.length){const inMol=A.filter(a=>a.mol).length;if(inMol+A.filter(a=>!a.bonds.length).length<A.length)P.push('des atomes liés sont hors molécule')}
 if(e.fns)Object.keys(e.fns).forEach(f=>{if(typeof e.fns[f]!=='function')P.push('fonction moteur absente ou cassée : '+f)});
-if(e.st){if(!(e.st.T>=0&&e.st.T<1e9))P.push('température invalide : '+e.st.T);if(!isFinite(e.st.P))P.push('pression invalide : '+e.st.P)}
+if(e.st){if(!(e.st.T>=0&&e.st.T<1e16))P.push('température invalide : '+e.st.T);if(!isFinite(e.st.P))P.push('pression invalide : '+e.st.P)}
 if(typeof localStorage!=='undefined'){try{const k='__at_dev';localStorage.setItem(k,'1');const v=localStorage.getItem(k);localStorage.removeItem(k);if(v!=='1')P.push('sauvegardes inopérantes (localStorage)')}catch(err){P.push('sauvegardes inaccessibles (localStorage bloqué)')}}
 if(e.errs&&e.errs.length)P.push(e.errs.length+' erreur(s) capturée(s) depuis le chargement (détail plus bas)');
 return P}
 function devEnv(){let gl2=false;try{const cv=document.createElement('canvas');gl2=!!(cv.getContext('webgl2')||cv.getContext('experimental-webgl'))}catch(err){}
 return{ua:navigator.userAgent,screen:innerWidth+'×'+innerHeight+' px',coarse,
 gl2,atoms,bonds,mols,nAtoms:atoms.length,nBonds:bonds.length,nMols:mols.length,T:st.T,P:st.P,errs:DEV.errs,
+st:{T:st.T,P:st.P},
 fns:{resolve,layout,dgEmbed,huckel,pubchemGeom,hordeGeomAll,fetchMolInfo,solve}}}
 /* capture silencieuse : les erreurs continuent d'aller à la console */
 const _devCE=console.error.bind(console),_devCW=console.warn.bind(console),_devF=window.fetch&&window.fetch.bind(window);

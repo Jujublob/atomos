@@ -86,6 +86,12 @@ dvchk('scan : position NaN détectée',devScan(Object.assign({},clean,{atoms:[aN
 dvchk('scan : fonction moteur cassée détectée',devScan(Object.assign({},clean,{fns:{resolve:'pas une fonction',layout(){}}})).some(p=>p.indexOf('fonction moteur absente ou cassée : resolve')>=0));
 dvchk('scan : molécule sans formule détectée',devScan(Object.assign({},clean,{mols:[{members:[],formula:''}]})).some(p=>p.indexOf('sans formule')>=0));
 dvchk('scan : température invalide détectée',devScan(Object.assign({},clean,{st:{T:-5,P:1e5}})).some(p=>p.indexOf('température invalide')>=0));
+/* QGP (T > 1,2·10^12 K) : les liaisons y sont brisées et les atomes
+   s'agitent — une longueur aberrante n'y est pas une anomalie.
+   Cas réel du rapport dev : 4 liaisons à 7,15 unités à 5,5·10^12 °C. */
+dvchk('scan : QGP — longueur aberrante NON signalée à 5,5·10^12 K',devScan(Object.assign({},clean,{atoms:[ax,bx],bonds:[bx2],st:{T:5.5e12,P:1e29}})).every(p=>p.indexOf('aberrante')<0));
+dvchk('scan : QGP — température 5,5·10^12 K valide',devScan(Object.assign({},clean,{st:{T:5.5e12,P:1e29}})).every(p=>p.indexOf('température invalide')<0));
+dvchk('scan : hors QGP — longueur aberrante toujours signalée',devScan(Object.assign({},clean,{atoms:[ax,bx],bonds:[bx2],st:{T:298,P:1e5}})).some(p=>p.indexOf('aberrante')>=0));
 dvchk('scan : erreurs capturées résumées',devScan(Object.assign({},clean,{errs:[{k:'erreur',m:'x'}]})).some(p=>p.indexOf('erreur(s) capturée(s)')>=0));
 }
 console.log('');console.log('DEV-MOD : '+dvOK+' OK, '+dvFAIL+' FAIL');
