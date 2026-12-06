@@ -937,9 +937,23 @@ const hordeStatus=t=>{HORDE.msg=t;const n=$('iMolN');
 if(n&&n.textContent.indexOf('Recherche')>=0){const d=$('iMolD');if(d)d.textContent=t}}
 async function hordeModelList(){
 if(HORDE.models&&Date.now()-HORDE.ts<600000)return HORDE.models;
-const r=await fetch('https://aihorde.net/api/v2/status/text',{signal:AbortSignal.timeout(7000)});
-const ms=await r.json();
-const act=(Array.isArray(ms)?ms:[]).filter(m=>m.count>0);
+let act=[];
+/* BUG CORRIGÉ : l'ancien endpoint /status/text n'existe pas (HTTP 404) —
+   la liste officielle des modèles est /status/models?type=text */
+try{
+const r=await fetch('https://aihorde.net/api/v2/status/models?type=text',{signal:AbortSignal.timeout(7000)});
+if(r.ok){const ms=await r.json();
+act=(Array.isArray(ms)?ms:[]).filter(m=>m.count>0)}
+else devPush('horde','liste des modèles : HTTP '+r.status)
+}catch(e){devPush('horde','liste des modèles inaccessible : '+(e&&e.message||'réseau'))}
+if(!act.length){ /* second filet : dériver les modèles des ouvriers actifs */
+try{
+const r2=await fetch('https://aihorde.net/api/v2/workers?type=text',{signal:AbortSignal.timeout(7000)});
+if(r2.ok){const ws=await r2.json();
+const cnt=new Map();(Array.isArray(ws)?ws:[]).forEach(w=>{if(w.online)((w.models)||[]).forEach(n=>cnt.set(n,(cnt.get(n)||0)+1))});
+act=[...cnt].map(([name,count])=>({name,count}))}
+else devPush('horde','liste des ouvriers : HTTP '+r2.status)
+}catch(e2){devPush('horde','liste des ouvriers inaccessible : '+(e2&&e2.message||'réseau'))}}
 if(!act.length){devPush('horde','aucun modèle actif sur le cluster');return[]}
 const four=act.filter(m=>/4b/i.test(m.name));
 const pool=(four.length?four:act).slice().sort((a,b)=>(b.count||0)-(a.count||0));
