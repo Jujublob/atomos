@@ -930,7 +930,11 @@ const fetchCache = new Map();
    VALIDÉE contre la nôtre (mêmes éléments, mêmes effectifs) : si le modèle se
    trompe, la réponse est rejetée et on retombe sur Wikipédia. Modèle ~4B
    sélectionné dynamiquement parmi ceux réellement présents. */
-const HORDE={models:null,ts:0,cache:new Map()};
+const HORDE={models:null,ts:0,cache:new Map(),msg:''};
+/* statut en DIRECT affiché sous la molécule tant que la fiche se cherche —
+   le cluster public peut mettre 10 à 60 s, il faut voir que ça travaille */
+const hordeStatus=t=>{HORDE.msg=t;const n=$('iMolN');
+if(n&&n.textContent.indexOf('Recherche')>=0){const d=$('iMolD');if(d)d.textContent=t}}
 async function hordeModelList(){
 if(HORDE.models&&Date.now()-HORDE.ts<600000)return HORDE.models;
 const r=await fetch('https://aihorde.net/api/v2/status/text',{signal:AbortSignal.timeout(7000)});
@@ -997,18 +1001,23 @@ if(HORDE.cache.has(key))return HORDE.cache.get(key);
 const sys="Tu es une encyclopédie de chimie. Réponds EXACTEMENT en 3 lignes, texte brut, sans markdown, sans titre, sans liste, sans introduction :\nLigne 1 : uniquement la formule chimique en notation de Hill (carbone, hydrogène, puis ordre alphabétique).\nLigne 2 : uniquement le nom chimique français usuel, ou le mot inconnu.\nLigne 3 : deux phrases maximum en texte brut décrivant la molécule.\nN'écris rien d'autre.";
 let info=null;
 try{
+hordeStatus('🤖 IA Horde : interrogation du cluster…');
 let models=[];try{models=await hordeModelList()}catch(e){devPush('horde','liste des modèles inaccessible : '+(e&&e.message||'réseau'))}
+if(!models.length)hordeStatus('🤖 IA Horde : aucun modèle actif sur le cluster');
 /* 2 tentatives : le meilleur modèle ~4B, puis le suivant — la première
    échoue souvent (file, worker bavard, format non respecté) */
 for(const model of models.slice(0,2)){
 try{
+hordeStatus('🤖 IA Horde : question envoyée au modèle '+model+' (réponse en 10 à 60 s)…');
 const txt=await hordeAsk(sys+'\n\nMolécule : '+f+'\nRéponse :',model);
-if(txt){info=hordeParse(txt,f);if(info)break;
+if(txt){info=hordeParse(txt,f);if(info){hordeStatus('ok');break}
+hordeStatus('🤖 IA Horde : réponse non conforme, nouvel essai avec un autre modèle…');
 devPush('horde','réponse du modèle '+model+' rejetée : format non conforme')}
-else devPush('horde','modèle '+model+' : pas de réponse')
-}catch(e){devPush('horde','modèle '+model+' : '+(e&&e.message||'échec'))}}
+else{hordeStatus('🤖 IA Horde : le modèle '+model+' n\'a pas répondu, nouvel essai…');devPush('horde','modèle '+model+' : pas de réponse')}
+}catch(e){hordeStatus('🤖 IA Horde : erreur réseau ('+(e&&e.message||'échec')+')');devPush('horde','modèle '+model+' : '+(e&&e.message||'échec'))}}
 }catch(e){}
-if(!info)devPush('horde','fiche IA indisponible pour '+f+' → repli Wikipédia');
+if(!info){devPush('horde','fiche IA indisponible pour '+f+' → repli Wikipédia');
+if(HORDE.msg!=='ok')hordeStatus('🤖 IA Horde : indisponible ('+HORDE.msg+') — essai Wikipédia…')}
 HORDE.cache.set(key,info);
 return info}
 async function fetchMolInfo(formula) {
@@ -1045,7 +1054,7 @@ async function wikiMolInfo(formula) {
                 const data = await res.json();
                 const hits = data?.query?.search;
                 if (hits && hits.length > 0) {
-                    const best = hits.find(h => /eau|water|acide|oxide|hydroxide/i.test(h.title) || /formule/i.test(h.snippet));
+                    const best = hits.find(h => /eau|water|acide|oxide|hydroxide/i.test(h.title) || /formule/i.test(h.snippet)) || hits[0]; /* à défaut de mieux : premier résultat */
                     if (best) {
                         result.name = best.title;
                         const pageUrl = `https://fr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(best.title)}&prop=extracts&exintro=1&explaintext=1&format=json&origin=*`;
@@ -2099,7 +2108,7 @@ function select(A){sel=A;
       $('iMolF').textContent = mol.formula;
       $('iMolE').textContent = mol.phys ? 'État : '+STATE_FR[mol.phys.mode]+' · fusion '+fmtT(mol.phys.Tm)+' · ébul. '+fmtT(mol.phys.Tb) : 'État : —';
       $('iMolN').textContent = "🔍 Recherche…";
-      $('iMolD').textContent = "";
+      $('iMolD').textContent = "🤖 IA Horde : interrogation du cluster…";
 
       fetchMolInfo(mol.formula).then(info => {
           if (sel === A) {
@@ -2110,7 +2119,7 @@ function select(A){sel=A;
                   $('iMolD').textContent = info.desc || "Aucune description disponible.";
               } else {
                   $('iMolN').textContent = "Molécule non répertoriée";
-                  $('iMolD').textContent = "Cette combinaison est absente des bases de données publiques.";
+                  $('iMolD').textContent = "Absente des bases publiques et de Wikipédia."+(HORDE.msg&&HORDE.msg!=='ok'?' IA : '+HORDE.msg:'');
               }
           }
       });
