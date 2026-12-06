@@ -71,6 +71,12 @@ const an=fa(6),bn=fa(6);an.pos=new V3(3,0,0);
 const bnd={a:an,b:bn};an.bonds=[bnd];bn.bonds=[bnd];
 const nb={a:fa(8),b:fa(1)}; /* orpheline : b hors scène */
 dvchk('scan : liaison orpheline détectée',devScan(Object.assign({},clean,{bonds:[nb],atoms:[an,bn]})).some(p=>p.indexOf('orpheline')>=0));
+/* le rendu enrobe chaque liaison dans un objet {b,...} — ne pas le confondre
+   avec une liaison orpheline (bug réel constaté sur UO₂) */
+const wp={b:bnd,g:{},cy:[],pts:{}};
+dvchk('scan : liaison ENROBÉE saine → aucune fausse alerte',devScan(Object.assign({},clean,{atoms:[an,bn],bonds:[wp]})).length===0);
+const wp2={b:{a:an,b:fa(1)},g:{},cy:[],pts:{}};
+dvchk('scan : liaison ENROBÉE orpheline détectée',devScan(Object.assign({},clean,{atoms:[an,bn],bonds:[wp2]})).some(p=>p.indexOf('orpheline')>=0));
 const an2=fa(6),bn2=fa(6);an2.pos=new V3(3,0,0);const b2={a:an2,b:bn2};an2.bonds=[b2];
 dvchk('scan : liaison non réciproque détectée',devScan(Object.assign({},clean,{atoms:[an2,bn2],bonds:[b2]})).some(p=>p.indexOf('non réciproque')>=0));
 const ax=fa(6),bx=fa(6);ax.pos=new V3(0,0,0);bx.pos=new V3(40,0,0);const bx2={a:ax,b:bx};ax.bonds=[bx2];bx.bonds=[bx2];

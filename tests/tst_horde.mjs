@@ -44,5 +44,9 @@ hchk('bavardage avant la formule → accepté',!!r&&r.name==='benzène'&&r.desc.
 const r=hordeParse("Voici ma réponse complète :\nH2O2 est la réponse\nperoxyde\ndesc","H2O");
 hchk('formule fausse partout → rejet',r===null);
 }
+{ /* CAS RÉEL O₂U : formule exacte mais le modèle recopie l'entrée du SIGLE */
+const r=hordeParse("O2U\n**Liste de sigles de trois caractères**\nCet article contient une liste de sigles et d'acronymes de trois caractères.","O2U");
+hchk('glose de sigle/encyclopédie → rejet même formule exacte',r===null);
+}
 console.log('');console.log('HORDE : '+hOK+' OK, '+hFAIL+' FAIL');
 if(hFAIL)process.exit(1);

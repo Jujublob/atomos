@@ -1000,6 +1000,12 @@ const ks=new Set([...Object.keys(mine),...Object.keys(theirs)]);let eq=true;
 for(const k of ks)if((mine[k]||0)!==(theirs[k]||0)){eq=false;break}
 if(eq){fi=i;break}}
 if(fi<0){devPush('horde','réponse rejetée : formule absente ou fausse (attendu '+flat(expectF)+')');return null}
+/* gloses hors-sujet : même avec la bonne formule, un modèle peut recopier
+   une entrée d'encyclopédie sur le SIGLE (ex. « Liste de sigles… » pour O₂U)
+   — on rejette tout et on tente le modèle suivant, puis Wikipédia */
+const GLOSE=/^\s*(liste (de|des|d')|cet article|cette page|homonymie|wikip|sigle|acronyme|code qui peut|peut (signifier|désigner|faire référence))/i;
+if(lines.slice(fi+1).some(l=>GLOSE.test(l))){
+devPush('horde','réponse hors-sujet (glose d\'encyclopédie, pas la molécule '+flat(expectF)+')');return null}
 const rest=lines.slice(fi+1);
 /* heuristique nom : une ligne « nom » est courte et sans phrase complète —
    si la ligne suivante est déjà une description (modèle bavard), nom=inconnu */
@@ -2597,8 +2603,11 @@ const A=e.atoms||[],B=e.bonds||[],M=e.mols||[];
 if(e.gl2===false)P.push('WebGL indisponible : la 3D ne peut pas s\'afficher');
 const aset=new Set(A);
 A.forEach(a=>{if(!a.pos||!isFinite(a.pos.x+a.pos.y+a.pos.z))P.push('position invalide (NaN) : '+(SYM[a.Z]||'?'))});
-B.forEach(b=>{if(!aset.has(b.a)||!aset.has(b.b)){P.push('liaison orpheline (atome absent de la scène)');return}
-if(b.a.bonds.indexOf(b)<0||b.b.bonds.indexOf(b)<0)P.push('liaison non réciproque entre '+(SYM[b.a.Z]||'?')+' et '+(SYM[b.b.Z]||'?'));
+/* le tableau bonds du rendu contient des objets d'affichage {b,...} qui
+   enrobent la liaison réelle {a,b} — il faut dérouler avant d'inspecter */
+B.forEach(w=>{const b=(w&&w.a===undefined&&w.b&&w.b.a&&w.b.b)?w.b:w;
+if(!b||!b.a||!b.b||!aset.has(b.a)||!aset.has(b.b)){P.push('liaison orpheline (atome absent de la scène)');return}
+if(b.a.bonds.indexOf(b)<0&&b.a.bonds.indexOf(w)<0||b.b.bonds.indexOf(b)<0&&b.b.bonds.indexOf(w)<0)P.push('liaison non réciproque entre '+(SYM[b.a.Z]||'?')+' et '+(SYM[b.b.Z]||'?'));
 else if(b.a.pos&&b.b.pos){const d=b.a.pos.distanceTo(b.b.pos);if(!(d>=.5&&d<=6))P.push('longueur de liaison aberrante : '+d.toFixed(2)+' unités')}});
 M.forEach(m=>{if(!m.formula)P.push('molécule sans formule');
 if(m.members&&m.members.some(a=>a.mol!==m))P.push('atome mal rattaché à sa molécule '+m.formula)});
