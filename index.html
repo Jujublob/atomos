@@ -1029,7 +1029,11 @@ if(!models.length)hordeStatus('🤖 IA Horde : aucun modèle actif sur le cluste
 for(const model of models.slice(0,2)){
 try{
 hordeStatus('🤖 IA Horde : question envoyée au modèle '+model+' (réponse en 10 à 60 s)…');
-const txt=await hordeAsk(sys+'\n\nMolécule : '+f+'\nRéponse :',model);
+/* on donne au modèle la composition DÉTAILLÉE (symboles → noms français) :
+   un petit modèle hésite sur « O2U », moins sur « 2 oxygène + 1 uranium » */
+const cnt=HORDE_CNT(f);
+const comp=cnt?Object.keys(cnt).map(k=>{const i=SYM.indexOf(k);return cnt[k]+' '+(i>0?NAM[i].toLowerCase():k)}).join(' + '):'';
+const txt=await hordeAsk(sys+'\n\nMolécule : '+f+(comp?' (= '+comp+')':'')+'\nRéponse :',model);
 if(txt){info=hordeParse(txt,f);if(info){hordeStatus('ok');break}
 hordeStatus('🤖 IA Horde : réponse non conforme, nouvel essai avec un autre modèle…');
 devPush('horde','réponse du modèle '+model+' rejetée : format non conforme')}
