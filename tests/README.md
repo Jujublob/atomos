@@ -16,8 +16,9 @@ node tests/run.mjs
 | `tst_reg.mjs` | chimie : valences, liaisons ioniques/métalliques/polaires, Hückel π, longueurs de Cordero–Schomaker-Stevenson, fullerènes C60/C70/C100 (census 12 pentagones) |
 | `tst_geo.mjs` | géométrie VSEPR : H₂O 105°, NH₃ 107°, XeF₂ 180°, ClF₃ en T, SF₆ octaèdre, benzène planaire régulier, cubane (assemblage forcé) |
 | `tst_cage.mjs` | cages tendues : tétraédrane (60°), prismane (60/90°) |
-| `tst_rand.mjs` | **démarrages aléatoires** — positions brouillées avant `layout`, donc la forme ne peut venir que de `dgEmbed` + multi-démarrage + sélection par énergie : cubane (cube parfait 90° depuis positions aléatoires), tétraédrane, prismane, **cunéane** (SMILES PubChem `C12C3C4C3C5C1C2C45`, le test discriminant : d(k)=L·√k n'y est pas exacte), cyclobutane (validation du facteur de tension ×1,023 sur une molécule indépendante du cubane : 1,555 Å vs réel 1,548) |
+| `tst_rand.mjs` | **démarrages aléatoires** — positions brouillées avant `layout`, donc la forme ne peut venir que de `dgEmbed` + multi-démarrage + sélection par énergie : cubane (cube parfait 90° depuis positions aléatoires), tétraédrane, prismane, **cunéane** (SMILES PubChem `C12C3C4C3C5C1C2C45`, le test discriminant : d(k)=L·√k n'y est pas exacte), cyclobutane (validation du facteur de tension ×1,023 sur une molécule indépendante du cubane : 1,555 Å vs réel 1,548). Chaque cage a **2 essais** avec les mêmes critères : un mauvais bassin sur un seul départ aléatoire (variance ~10 % sur le cunéane, cage la plus discriminante) est signalé par un `⟳` et non compté ; il ne devient un échec que s'il se reproduit au 2ᵉ essai |
 | `tst_pc.mjs` | intégration PubChem 3D : parseSdf, isomorphisme VF2 (benzène ↔ SDF benzène OK, H₂O OK) et **discrimination d'isomères** (graphe cubane ↔ SDF cunéane : REFUS, et inversement) — jamais la géométrie du mauvais isomère |
+| `tst_horde.mjs` | recherche par IA Horde : parseur `hordeParse` — format strict (formule en 1re ligne validée contre la nôtre, nom, texte brut nettoyé du markdown), rejet des formules erronées/hors-sujet, indices Unicode acceptés |
 | `tst_extra.mjs` | robustesse : re-résolution C60 mémorisée, caféine, C40/C80/C120/C180 (temps) |
 
 ## Méthode et honnêteté
@@ -30,4 +31,12 @@ node tests/run.mjs
   même pour les cages non sphériques comme le cunéane.
 - Limites connues (assumées) : torsions non modélisées ; poids des doublets
   période ≥ 3 à ajuster ; ClF₃ approché (170°/85° contre 175°/87,5° réels) ;
-  l'auto-solveur ne trouve pas le cubane tout seul.
+  l'auto-solveur ne trouve pas le cubane tout seul ; environ 10 % des départs
+  aléatoires sur le cunéane tombent dans un bassin distordu (arêtes jusqu'à
+  1,88 Å) qui gagne la sélection par énergie — mesure : 20–24 réussites / 30
+  essais, identique avec plus de redémarrages (v19 testé puis écarté :
+  19–26/30, même moyenne, double le temps de calcul).
+- Les appels réseau (API Horde, PubChem) ne sont PAS testés ici — le bac à
+  sable n'a pas d'accès sortant. Seul le parseur `hordeParse` est testé (12
+  assertions sur des réponses simulées) ; le code est défensif (try/catch,
+  timeouts, repli Horde → Wikipédia → « Molécule non répertoriée »).

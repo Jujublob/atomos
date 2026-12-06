@@ -24,12 +24,14 @@ const src=readFileSync(SRC,'utf8');
 const pa=src.indexOf('const PC_CACHE=new Map();'),pb=src.indexOf('async function pubchemGeom');
 if(pa<0||pb<0||pb<pa)throw new Error('bloc PubChem introuvable dans index.html');
 const pcFns='\n'+src.slice(pa,pb);
+/* (le bloc Horde est déjà inclus dans la tranche 1 du moteur) */
 const parts=['pre_mini.mjs','stub_v3mini.mjs'];
 const bundle=parts.map(p=>readFileSync(join(here,p)).toString()).join('\n')
   +'\n'+readFileSync(join(tmp,'engine.mjs')).toString()
-  +'\n'+['geo_stubs.mjs','tst_reg.mjs','tst_geo.mjs','tst_cage.mjs','tst_rand.mjs','tst_pc.mjs','tst_extra.mjs']
+  +'\n'+['geo_stubs.mjs','tst_reg.mjs','tst_geo.mjs','tst_cage.mjs','tst_rand.mjs','tst_pc.mjs']
        .map(p=>readFileSync(join(here,p)).toString()).join('\n')
-  +pcFns;
+  +pcFns+'\n'+readFileSync(join(here,'tst_horde.mjs')).toString()
+  +'\n'+readFileSync(join(here,'tst_extra.mjs')).toString();
 writeFileSync(join(tmp,'bundle.mjs'),bundle);
 const r=spawnSync(process.execPath,[join(tmp,'bundle.mjs')],{stdio:'inherit'});
 process.exit(r.status??1);

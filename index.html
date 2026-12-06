@@ -917,7 +917,78 @@ Cs[v].mbO=(rotL?rotL[k]:local[k]).map(w=>match[k]===w?2:1)})}
    ============================================================ */
 const fetchCache = new Map();
 
+/* ---- Recherche par IA Horde (cluster public, clé anonyme) ----
+   Prompt système strict : la 1re ligne DOIT être la formule (notation de Hill),
+   puis le nom, puis un court texte brut sans markdown. La formule renvoyée est
+   VALIDÉE contre la nôtre (mêmes éléments, mêmes effectifs) : si le modèle se
+   trompe, la réponse est rejetée et on retombe sur Wikipédia. Modèle ~4B
+   sélectionné dynamiquement parmi ceux réellement présents. */
+const HORDE={model:null,ts:0,cache:new Map()};
+async function hordeModel(){
+if(HORDE.model&&Date.now()-HORDE.ts<600000)return HORDE.model;
+const r=await fetch('https://aihorde.net/api/v2/status/text',{signal:AbortSignal.timeout(7000)});
+const ms=await r.json();
+const act=(Array.isArray(ms)?ms:[]).filter(m=>m.count>0);
+if(!act.length)return null;
+const four=act.filter(m=>/4b/i.test(m.name));
+const pool=four.length?four:act;
+pool.sort((a,b)=>(b.count||0)-(a.count||0));
+HORDE.model=pool[0].name;HORDE.ts=Date.now();return HORDE.model}
+async function hordeAsk(prompt){
+const model=await hordeModel();if(!model)return null;
+const r=await fetch('https://aihorde.net/api/v2/generate/text/async',{
+method:'POST',headers:{'Content-Type':'application/json','apikey':'0000000000'},
+body:JSON.stringify({prompt,models:[model],
+params:{n:1,max_context_length:512,max_length:200,temperature:.4,
+stop_sequence:['\nHuman:','\n\n\n','###','\nUtilisateur']},nsfw:false,trusted_workers:true,slow_workers:false}),
+signal:AbortSignal.timeout(12000)});
+if(!r.ok)return null;
+const j=await r.json();if(!j.id)return null;
+for(let i=0;i<20;i++){await new Promise(rs=>setTimeout(rs,2000));
+const s=await fetch('https://aihorde.net/api/v2/generate/text/status/'+j.id,{signal:AbortSignal.timeout(7000)});
+if(!s.ok)continue;
+const st=await s.json();
+if(st.finished&&st.generations&&st.generations.length)return st.generations[0].text||null;
+if(st.faulted)return null}
+return null}
+/* validation de formule : mêmes éléments, mêmes effectifs que la nôtre */
+const HORDE_CNT=f=>{f=String(f).replace(/[\u2080-\u2089]/g,d=>String(d.charCodeAt(0)-8320));
+const c={};let m;const re=/([A-Z][a-z]?)(\d*)/g;let ok=true;
+while((m=re.exec(f))){if(!m[1]){ok=false;break}c[m[1]]=(c[m[1]]||0)+(m[2]?parseInt(m[2]):1)}
+return ok&&Object.keys(c).length?c:null};
+function hordeParse(txt,expectF){
+const t=String(txt||'').replace(/```[\s\S]*?```/g,'').trim();
+if(!t)return null;
+const lines=t.split('\n').map(l=>l.replace(/^[\s#>*\-•]+/,'').replace(/\*\*/g,'').trim()).filter(Boolean);
+if(!lines.length)return null;
+const fc=lines[0].replace(/[\u2080-\u2089]/g,d=>String(d.charCodeAt(0)-8320)).replace(/^formule\s*:\s*/i,'').replace(/[^A-Za-z0-9]/g,'');
+const mine=HORDE_CNT(expectF),theirs=HORDE_CNT(fc);
+if(!mine||!theirs)return null;
+const ks=new Set([...Object.keys(mine),...Object.keys(theirs)]);
+for(const k of ks)if((mine[k]||0)!==(theirs[k]||0))return null;
+/* heuristique nom : une ligne « nom » est courte et sans phrase complète —
+   si la 2e ligne est déjà une description (modèle bavard), nom=inconnu */
+const l1=lines[1]||'';
+const isName=l1&&l1.length<=60&&!/[.!?;]\s/.test(l1);
+const name=(isName?l1:'inconnu').replace(/^nom\s*:\s*/i,'').slice(0,80);
+const desc=(isName?lines.slice(2):lines.slice(1)).join(' ').replace(/[#*`>]/g,'').replace(/\s+/g,' ').trim().slice(0,400);
+return{name:name||'inconnu',desc:desc||'',src:'horde'}}
+async function hordeMolInfo(formula){
+const f=flat(formula);
+const key=f.toUpperCase();
+if(HORDE.cache.has(key))return HORDE.cache.get(key);
+const sys="Tu es une encyclopédie de chimie. Réponds EXACTEMENT en 3 lignes, texte brut, sans markdown, sans titre, sans liste, sans introduction :\nLigne 1 : uniquement la formule chimique en notation de Hill (carbone, hydrogène, puis ordre alphabétique).\nLigne 2 : uniquement le nom chimique français usuel, ou le mot inconnu.\nLigne 3 : deux phrases maximum en texte brut décrivant la molécule.\nN'écris rien d'autre.";
+let info=null;
+try{
+const txt=await hordeAsk(sys+'\n\nMolécule : '+f+'\nRéponse :');
+if(txt)info=hordeParse(txt,f);
+}catch(e){}
+HORDE.cache.set(key,info);
+return info}
 async function fetchMolInfo(formula) {
+try{const h=await hordeMolInfo(formula);if(h&&h.desc)return h;if(h&&!h.desc&&h.name!=='inconnu')return h}catch(e){}
+return wikiMolInfo(formula)}
+async function wikiMolInfo(formula) {
     if (fetchCache.has(formula)) return fetchCache.get(formula);
     let result = { name: null, desc: null };
     const cleanFormula = formula.replace(/[₀₁₂₃₄₅₆₇₈₉]/g, d => String.fromCharCode(d.charCodeAt(0) - 8320)).replace(/[⁺⁻]/g, '');
