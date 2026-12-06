@@ -1012,7 +1012,7 @@ async function hordeMolInfo(formula){
 const f=flat(formula);
 const key=f.toUpperCase();
 if(HORDE.cache.has(key))return HORDE.cache.get(key);
-const sys="Tu es une encyclopédie de chimie. Réponds EXACTEMENT en 3 lignes, texte brut, sans markdown, sans titre, sans liste, sans introduction :\nLigne 1 : uniquement la formule chimique en notation de Hill (carbone, hydrogène, puis ordre alphabétique).\nLigne 2 : uniquement le nom chimique français usuel, ou le mot inconnu.\nLigne 3 : deux phrases maximum en texte brut décrivant la molécule.\nN'écris rien d'autre.";
+const sys="Tu es un chimiste. La formule donnée désigne TOUJOURS une MOLÉCULE réelle (atomes liés par des liaisons covalentes) — jamais un code de pays, un sigle, un acronyme, une marque ou une œuvre. Si la formule est ambiguë, réponds pour l'espèce chimique la plus courante portant cette formule (ex. HO : le radical hydroxyle ·OH). Réponds EXACTEMENT en 3 lignes, texte brut, sans markdown, sans titre, sans liste, sans introduction :\nLigne 1 : uniquement la formule chimique en notation de Hill (carbone, hydrogène, puis ordre alphabétique).\nLigne 2 : uniquement le nom chimique français usuel de CETTE molécule, ou le mot inconnu.\nLigne 3 : deux phrases maximum en texte brut décrivant la structure et les propriétés chimiques de cette molécule.\nN'écris rien d'autre.";
 let info=null;
 try{
 hordeStatus('🤖 IA Horde : interrogation du cluster…');
