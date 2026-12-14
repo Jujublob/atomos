@@ -54,5 +54,46 @@ const map=vf2Iso(g,parseSdf(mkSdf(['O','H','H'],[[0,0,0],[1,0,0],[0,1,0]],[[0,1]
 pchk('H₂O ↔ SDF eau : isomorphisme (O au centre)',!!map&&g.els[map[0]]==='O');
 }
 }
+{ /* robustesse réseau : un incident TRANSITOIRE (micro-coupure, timeout,
+     5xx) ne doit pas empoisonner PC_CACHE — sinon PubChem n'est plus jamais
+     interrogé pour la molécule, même réseau revenu. Un 404 (formule absente
+     de la base) reste une réponse définitive, mémorisée. */
+const at=mkBatch([[8,1],[1,2]]);
+const r=solve(at);const m=formOf(r,'H₂O');
+pchk('H₂O (robustesse réseau) formée',!!m);
+if(m){
+const realFetch=globalThis.fetch;
+if(!globalThis.calcShow)globalThis.calcShow=()=>{};
+const aline=(x,y,z,e)=>[x,y,z].map(v=>v.padStart(10)).join('')+' '+e.padEnd(3)+'  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0';
+const sdf=['test','ATOMOS','comment','  3  2  0  0  0  0  0  0  0  0999 V2000',
+aline('0.0000','0.0000','0.0000','O'),
+aline('0.9600','0.0000','0.0000','H'),
+aline('-0.2400','0.9270','0.0000','H'),
+'  1  2  1  0  0  0  0','  1  3  1  0  0  0  0','M  END','$$$$',''].join('\n');
+const O=m.members.find(a=>a.Z===8),Hs=m.members.filter(a=>a.Z===1);
+const netUp=async u=>String(u).includes('/cids/')
+ ?{ok:true,status:200,json:async()=>({IdentifierList:{CID:[42]}})}
+ :{ok:true,status:200,text:async()=>sdf};
+globalThis.fetch=async()=>{throw new TypeError('Failed to fetch')};
+await pubchemGeom([m]);
+pchk('réseau KO : pas de géométrie, échec NON mémorisé (retry possible)',!m._pc&&PC_CACHE.size===0);
+globalThis.fetch=netUp;
+await pubchemGeom([m]);
+pchk('réseau revenu : géométrie PubChem appliquée (O–H = 1,92)',m._pc===true
+ &&Hs.every(h=>Math.abs(O.local.distanceTo(h.local)-1.92)<.1));
+PC_CACHE.clear();m._pc=false;
+globalThis.fetch=async()=>({ok:false,status:500,json:async()=>({}),text:async()=>''});
+await pubchemGeom([m]);
+pchk('HTTP 500 : incident non mémorisé',PC_CACHE.size===0&&!m._pc);
+globalThis.fetch=netUp;
+await pubchemGeom([m]);
+pchk('récupération après 5xx : géométrie appliquée',m._pc===true);
+PC_CACHE.clear();
+globalThis.fetch=async()=>({ok:false,status:404,json:async()=>({}),text:async()=>''});
+await pubchemGeom([m]);
+pchk('HTTP 404 (formule absente de la base) : réponse définitive mémorisée',PC_CACHE.size===1);
+globalThis.fetch=realFetch;
+}
+}
 console.log('');console.log('PUBCHEM : '+pOK+' OK, '+pFAIL+' FAIL');
 if(pFAIL)process.exit(1);

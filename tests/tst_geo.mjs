@@ -134,5 +134,25 @@ const nrm=new V3().crossVectors(v1,v2).normalize();
 const dev=cs.map(a=>Math.abs(a.local.clone().sub(c0).dot(nrm))).reduce((s,v)=>s+v,0);
 gchk('cycle planaire (déviation='+dev.toFixed(3)+')',dev<.4);
 }
+console.log('— Échelle réelle : longueurs physiques en Å, propres à CHAQUE molécule —');
+{
+/* l'ancien code realScale rendait 1,2 Å pour TOUTES les liaisons (table
+   {H-O, défaut}) : C–C, N≡N, NaCl confondaient toutes les molécules.
+   Correctif : mêmes données que l'échelle spectacle (Cordero +
+   Schomaker-Stevenson + ordre), exprimées en Å (1 Å = 2 unités moteur). */
+const A6={Z:6,q:0},A1={Z:1,q:0},A8={Z:8,q:0},A7={Z:7,q:0},Ana={Z:11,q:1},Acl={Z:17,q:-1};
+st.realScale=true;
+const cc=blen(A6,A6,'covalent',1),ch=blen(A6,A1,'covalent',1),hh=blen(A1,A1,'covalent',1);
+gchk('C–C simple 1,52 Å (obtenu '+cc.toFixed(3)+')',Math.abs(cc-1.52)<.02);
+gchk('C=C double 1,322 Å (obtenu '+blen(A6,A6,'covalent',2).toFixed(3)+')',Math.abs(blen(A6,A6,'covalent',2)-1.3224)<.02);
+gchk('N≡N triple 1,108 Å (obtenu '+blen(A7,A7,'covalent',3).toFixed(3)+')',Math.abs(blen(A7,A7,'covalent',3)-1.1076)<.02);
+gchk('C–H 1,07 Å (obtenu '+ch.toFixed(3)+')',Math.abs(ch-1.07)<.02);
+gchk('O–H 0,97 Å (obtenu '+blen(A8,A1,'covalent',1).toFixed(3)+')',Math.abs(blen(A8,A1,'covalent',1)-.97)<.02);
+gchk('H–H 0,62 Å (obtenu '+hh.toFixed(3)+')',Math.abs(hh-.62)<.02);
+gchk('Na–Cl ionique 2,81 Å (obtenu '+blen(Ana,Acl,'lattice',1).toFixed(3)+')',Math.abs(blen(Ana,Acl,'lattice',1)-2.814)<.02);
+gchk('la longueur dépend de la molécule : C–C ≠ C–H ≠ H–H',cc!==ch&&ch!==hh&&cc!==hh);
+st.realScale=false;
+gchk('cohérence inter-échelles : spectacle = realScale × 2',Math.abs(blen(A6,A6,'covalent',1)-cc*2)<1e-9);
+}
 console.log('GÉOMÉTRIE : '+GOKN+' OK, '+GFAIL+' GFAIL');
 if(GFAIL)process.exitCode=1;
